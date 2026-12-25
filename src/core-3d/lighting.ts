@@ -71,7 +71,7 @@ export function applyStudioLighting(
     }),
   )
   contactShadow.rotation.x = -Math.PI / 2
-  contactShadow.position.y = -0.84
+  contactShadow.position.y = -0.80
   contactShadow.renderOrder = -1
   scene.add(contactShadow)
 
@@ -80,7 +80,7 @@ export function applyStudioLighting(
     new THREE.ShadowMaterial({ opacity: 0.12 }),
   )
   shadowCatcher.rotation.x = -Math.PI / 2
-  shadowCatcher.position.y = -0.845
+  shadowCatcher.position.y = -0.805
   shadowCatcher.receiveShadow = true
   scene.add(shadowCatcher)
 

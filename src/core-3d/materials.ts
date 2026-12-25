@@ -176,7 +176,7 @@ function createRosewood(): MaterialPreset {
     clearcoatRoughness: 0.22,
     envMapIntensity: 1.12,
   })
-  applyMaps(body, maps, 0.018)
+  applyMaps(body, maps, 0.010)
 
   const cavity = body.clone()
   cavity.color = new THREE.Color(0x2a120e)

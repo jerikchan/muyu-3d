@@ -132,16 +132,19 @@ void main(){
 export const SUMI_FISH_VERTEX = /* glsl */ `
 attribute vec3 celPosition;
 attribute float cavity;
+attribute float crevice;
 uniform float uOutline;
 uniform float uTime;
 varying vec3 vP;
 varying vec3 vN;
 varying float vC;
+varying float vK;
 varying vec3 vW;
 ${SUMI_NOISE}
 void main(){
   vP = celPosition;
   vC = cavity;
+  vK = crevice;
   vec3 n = normalize(normal);
   vec3 nView = normalize(normalMatrix * n);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -167,6 +170,7 @@ precision highp float;
 varying vec3 vP;
 varying vec3 vN;
 varying float vC;
+varying float vK;
 varying vec3 vW;
 uniform int uMat;
 uniform float uOutline;
@@ -237,17 +241,20 @@ void main(){
   float hi = smoothstep(0.972, 0.984, dot(N, normalize(L+V)));
   col = mix(col, paper, hi*0.62);
 
-  float side = smoothstep(0.58, 0.80, abs(p.x));
-  float vert = smoothstep(-0.68, -0.50, p.y) * (1.0 - smoothstep(0.28, 0.50, p.y));
-  float frontFade = 1.0 - smoothstep(0.50, 0.82, p.z) * smoothstep(-0.05, -0.30, p.y);
-  vec2 q = vec2(p.z, p.y + 0.10);
+  float side = smoothstep(0.68, 0.92, abs(p.x));
+  float vert = smoothstep(0.02, 0.16, p.y) * (1.0 - smoothstep(0.36, 0.52, p.y));
+  float rearish = 1.0 - smoothstep(0.16, 0.50, p.z);
+  vec2 q = vec2(p.z + 0.16, p.y - 0.24);
   float rr = length(q * vec2(1.0, 1.05));
   float sealMark = 0.0;
-  sealMark = max(sealMark, line(rr - 0.22, 0.012));
-  sealMark = max(sealMark, line(max(abs(q.x), abs(q.y))*1.15 - 0.11, 0.009));
-  float glyph = step(abs(q.x), 0.055) * step(abs(q.y), 0.09);
+  sealMark = max(sealMark, line(rr - 0.16, 0.012));
+  sealMark = max(sealMark, line(max(abs(q.x), abs(q.y))*1.15 - 0.08, 0.009));
+  float glyph = step(abs(q.x), 0.042) * step(abs(q.y), 0.07);
   sealMark = max(sealMark, glyph * 0.9);
-  float mask = side * vert * frontFade * (1.0 - clamp(vC, 0.0, 1.0));
+  float holeL = length(p - vec3(-0.952, -0.175, 0.273));
+  float holeR = length(p - vec3(0.952, -0.175, 0.273));
+  float holeMask = smoothstep(0.16, 0.24, min(holeL, holeR));
+  float mask = side * vert * rearish * holeMask * (1.0 - clamp(vC, 0.0, 1.0));
   float glow = 0.0;
   if(uTap >= 0.0){ glow = exp(-uTap*3.0); }
   col = mix(col, seal, sealMark * mask * (0.86 + 0.14*glow));
@@ -258,6 +265,8 @@ void main(){
   col += wind * ribbon * glow * 0.42;
 
   float cav = clamp(vC, 0.0, 1.0);
+  float crease = clamp(vK, 0.0, 1.0);
+  col = mix(col, mix(col, soot, 0.45), crease * 0.62);
   col = mix(col, mix(soot, shd, 0.28), smoothstep(0.22, 0.62, cav));
   gl_FragColor = vec4(col, 1.0);
 }

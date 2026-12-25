@@ -12,7 +12,7 @@ export interface OrbitRig {
   dispose: () => void
 }
 
-const FISH_FRAME_WIDTH = 1.95
+const FISH_FRAME_WIDTH = 2.22
 const PORTRAIT_WIDTH_FILL = 0.66
 
 const FALLBACK_VIEW: StyleView = {
