@@ -11,6 +11,7 @@ export interface OverlayHandlers {
   onReset: () => void
   onStyle: (id: string) => void
   onSubPalette: (id: string) => void
+  onDrawerChange?: (open: boolean) => void
 }
 
 export function bindOverlay(handlers: OverlayHandlers): {
@@ -99,6 +100,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
       }, 280)
     }
     document.body.classList.toggle('drawer-open', open)
+    handlers.onDrawerChange?.(open)
   }
 
   const renderSwatch = (host: HTMLElement, colors: readonly string[]) => {

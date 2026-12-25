@@ -6,10 +6,14 @@ export interface OrbitRig {
   camera: THREE.PerspectiveCamera
   controls: OrbitControls
   setView: (view: StyleView) => void
+  setDrawerOpen: (open: boolean) => void
   reset: () => void
   resize: () => void
   dispose: () => void
 }
+
+const FISH_FRAME_WIDTH = 1.95
+const PORTRAIT_WIDTH_FILL = 0.66
 
 const FALLBACK_VIEW: StyleView = {
   fov: 35.5,
@@ -35,6 +39,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
   controls.update()
 
   let activeView: StyleView = FALLBACK_VIEW
+  let drawerOpen = false
 
   const frameDefault = () => {
     const width = canvas.clientWidth || window.innerWidth
@@ -42,13 +47,18 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     const aspect = width / Math.max(height, 1)
     camera.fov = activeView.fov
     camera.aspect = aspect
-    camera.updateProjectionMatrix()
 
     const target = new THREE.Vector3(...activeView.target)
     const offset = new THREE.Vector3(...activeView.position).sub(target)
     let distance = offset.length()
     if (aspect < 1) {
-      distance *= Math.min(1.88, 1.06 / aspect)
+      const vFov = THREE.MathUtils.degToRad(camera.fov)
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
+      const fitDistance = FISH_FRAME_WIDTH / PORTRAIT_WIDTH_FILL / (2 * Math.tan(hFov / 2))
+      distance = Math.max(distance, fitDistance)
+      if (drawerOpen) {
+        distance *= 1.08
+      }
     }
     offset.setLength(distance)
 
@@ -57,6 +67,13 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     controls.minDistance = Math.min(2.4, distance * 0.55)
     controls.maxDistance = Math.max(7.2, distance * 1.45)
     controls.update()
+
+    if (drawerOpen && aspect < 1) {
+      camera.setViewOffset(width, height, 0, height * 0.16, width, height)
+    } else {
+      camera.clearViewOffset()
+    }
+    camera.updateProjectionMatrix()
   }
 
   const resize = () => {
@@ -72,12 +89,18 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     frameDefault()
   }
 
+  const setDrawerOpen = (open: boolean) => {
+    drawerOpen = open
+    frameDefault()
+  }
+
   resize()
 
   return {
     camera,
     controls,
     setView,
+    setDrawerOpen,
     reset,
     resize,
     dispose: () => {

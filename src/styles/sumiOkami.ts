@@ -283,16 +283,17 @@ export function createSumiOkamiStyle(): ArtStyleDefinition {
     render: (ctx: StyleRenderContext) => {
       ensureMaterials()
       if (!sceneTarget) {
-        sceneTarget = createColorTarget(ctx.width, ctx.height)
+        sceneTarget = createColorTarget(ctx.pixelWidth, ctx.pixelHeight)
       } else {
-        resizeTarget(sceneTarget, ctx.width, ctx.height)
+        resizeTarget(sceneTarget, ctx.pixelWidth, ctx.pixelHeight)
       }
       ctx.renderer.setRenderTarget(sceneTarget)
       ctx.renderer.render(ctx.scene, ctx.camera)
       if (paperMaterial && paperQuad && sceneTarget) {
         paperMaterial.uniforms.tScene.value = sceneTarget.texture
-        paperMaterial.uniforms.uRes.value.set(ctx.width, ctx.height)
+        paperMaterial.uniforms.uRes.value.set(ctx.pixelWidth, ctx.pixelHeight)
         ctx.renderer.setRenderTarget(null)
+        ctx.renderer.setViewport(0, 0, ctx.width, ctx.height)
         paperQuad.render(ctx.renderer)
       } else {
         ctx.renderer.setRenderTarget(null)

@@ -56,8 +56,12 @@ export interface StyleRenderContext {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   camera: THREE.Camera
+  /** CSS pixel size. `setViewport` multiplies this by the renderer pixel ratio. */
   width: number
   height: number
+  /** Drawing-buffer size in physical pixels, for offscreen render targets. */
+  pixelWidth: number
+  pixelHeight: number
 }
 
 export interface ArtStyleInfo {

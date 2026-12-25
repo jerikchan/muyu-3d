@@ -10,6 +10,7 @@ export interface MuyuApp {
   setStyle: (id: string) => void
   setSubPalette: (id: string) => void
   setAutoRotate: (enabled: boolean) => void
+  setDrawerOpen: (open: boolean) => void
   resetView: () => void
   getStyleId: () => string
   getSubPaletteId: () => string
@@ -168,6 +169,9 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     },
     setAutoRotate: (enabled) => {
       rig.controls.autoRotate = enabled
+    },
+    setDrawerOpen: (open) => {
+      rig.setDrawerOpen(open)
     },
     resetView: () => {
       const info = getArtStyleInfo(host.activeStyleId)

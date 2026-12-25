@@ -110,20 +110,23 @@ export class StyleHost {
   }
 
   render(): void {
-    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2())
+    const css = this.renderer.getSize(new THREE.Vector2())
+    const pixels = this.renderer.getDrawingBufferSize(new THREE.Vector2())
     this.renderer.setRenderTarget(null)
-    this.renderer.setViewport(0, 0, size.x, size.y)
+    this.renderer.setViewport(0, 0, css.x, css.y)
     if (this.style?.render) {
       const ctx: StyleRenderContext = {
         renderer: this.renderer,
         scene: this.scene,
         camera: this.camera,
-        width: size.x,
-        height: size.y,
+        width: css.x,
+        height: css.y,
+        pixelWidth: pixels.x,
+        pixelHeight: pixels.y,
       }
       this.style.render(ctx)
       this.renderer.setRenderTarget(null)
-      this.renderer.setViewport(0, 0, size.x, size.y)
+      this.renderer.setViewport(0, 0, css.x, css.y)
       return
     }
     this.renderer.render(this.scene, this.camera)

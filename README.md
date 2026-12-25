@@ -49,7 +49,7 @@ npm run dev
 - `createBackdrop(scene, camera, renderer)`：背景、光照、接触阴影等
 - `onTap(ctx)`：敲击反馈
 - `update(dt, elapsed, state)`：每帧更新
-- `render(ctx)`：可选后处理出图。像素化、宣纸叠层等走这条路径；未提供时由宿主直接 `renderer.render(scene, camera)`
+- `render(ctx)`：可选后处理出图。像素化、宣纸叠层等走这条路径；未提供时由宿主直接 `renderer.render(scene, camera)`。`ctx.width` / `ctx.height` 是 CSS 像素，供 `setViewport` 使用；离屏目标用 `ctx.pixelWidth` / `ctx.pixelHeight`
 - `dispose()`：切换画风时释放资源
 
 新增画风只需要两步：新增模块，并在注册表里登记。不要改 `src/muyu/scene.ts` 或界面代码。宿主会在每帧调用可选的 `render`，切回未提供该钩子的画风时自动恢复默认出图。

@@ -18,6 +18,7 @@ async function boot(): Promise<void> {
     onReset: () => app?.resetView(),
     onStyle: (id) => app?.setStyle(id),
     onSubPalette: (id) => app?.setSubPalette(id),
+    onDrawerChange: (open) => app?.setDrawerOpen(open),
   })
 
   const modelUrl = `${import.meta.env.BASE_URL}models/muyu.glb`
