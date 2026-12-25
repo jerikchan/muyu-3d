@@ -210,8 +210,8 @@ void main(){
   float tri = max(max(dot(q, vec2(0.866, 0.5)), dot(q, vec2(-0.866, 0.5))), -q.y);
   pat = max(pat, line(tri - 0.078, 0.006) * step(rr, 0.12));
   pat = max(pat, 1.0 - smoothstep(0.018, 0.026, rr));
-  float holeL = length(p - vec3(-0.952, -0.175, 0.273));
-  float holeR = length(p - vec3(0.952, -0.175, 0.273));
+  float holeL = length(p - vec3(-0.452, -0.175, 0.926));
+  float holeR = length(p - vec3(0.452, -0.175, 0.926));
   float holeMask = smoothstep(0.16, 0.24, min(holeL, holeR));
   float mask = side * vert * rearish * holeMask * (1.0 - clamp(vC, 0.0, 1.0));
   float glow = 0.0;

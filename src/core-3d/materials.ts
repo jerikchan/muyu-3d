@@ -178,12 +178,13 @@ function createRosewood(): MaterialPreset {
   })
   applyMaps(body, maps, 0.010)
 
-  const cavity = body.clone()
-  cavity.color = new THREE.Color(0x2a120e)
-  cavity.roughness = 0.72
-  cavity.clearcoat = 0.08
-  cavity.envMapIntensity = 0.35
-  cavity.bumpScale = 0.008
+  const cavity = new THREE.MeshPhysicalMaterial({
+    color: 0x0a0504,
+    roughness: 0.94,
+    metalness: 0,
+    clearcoat: 0,
+    envMapIntensity: 0.06,
+  })
 
   return { id: 'rosewood', body, cavity }
 }

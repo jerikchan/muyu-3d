@@ -339,7 +339,7 @@ export function createPixelStardewStyle(): ArtStyleDefinition {
       target: [0.0, 0.08, 0.0],
       modelQuaternion: (() => {
         const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.16)
-        const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.50)
+        const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.28)
         const quat = pitch.multiply(yaw)
         return [quat.x, quat.y, quat.z, quat.w] as [number, number, number, number]
       })(),

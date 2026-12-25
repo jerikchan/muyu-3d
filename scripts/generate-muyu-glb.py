@@ -21,11 +21,11 @@ from skimage.measure import marching_cubes
 ROOT = Path(__file__).resolve().parents[1]
 OUT_PATH = ROOT / "public" / "models" / "muyu.glb"
 
-GRID = 208
+GRID = 248
 BOUNDS = 1.48
-FACE_TARGET = 48000
-DETAIL_FACE_BUDGET = 10000
+FACE_TARGET = 50000
 SIZE_BUDGET_KB = 1200
+MIN_WALL = 0.20
 
 # Authored object space: Y up, +Z striking face, +X right.
 # Ratios ~ 1.22 width : 0.90 height : 1.16 front-to-back.
@@ -34,11 +34,15 @@ RY = 0.86
 RZ = 1.045
 FLOOR_Y = -0.70
 MOUTH_Y = -0.175
-SLIT_HALF = 0.072
-SLIT_ARC = math.radians(74.0)
-HOLE_RADIUS = 0.118
-INNER_RADII = np.array([0.80, 0.50, 0.72], dtype=np.float64)
-INNER_OFFSET = np.array([0.0, -0.07, -0.05], dtype=np.float64)
+SLIT_HALF = 0.050
+SLIT_DEPTH = 0.30
+SLIT_MID = 0.84
+SLIT_ARC = math.radians(26.0)
+HOLE_RADIUS = 0.096
+HOLE_HALF = 0.28
+HOLE_SURFACE = 1.030
+INNER_RADII = np.array([0.70, 0.40, 0.62], dtype=np.float64)
+INNER_OFFSET = np.array([0.0, -0.05, -0.03], dtype=np.float64)
 
 
 def length(v: np.ndarray) -> np.ndarray:
@@ -121,39 +125,67 @@ def sd_inner_cavity(p: np.ndarray) -> np.ndarray:
     return sd_ellipsoid(q, INNER_RADII)
 
 
-def hole_centers() -> tuple[np.ndarray, np.ndarray]:
+def hole_frames() -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
     ang = SLIT_ARC
-    # Sit the holes on the flanks at the slit ends, slightly inset from the silhouette.
-    radius = 0.99
-    left = np.array([-math.sin(ang) * radius, MOUTH_Y, math.cos(ang) * radius], dtype=np.float64)
-    right = np.array([math.sin(ang) * radius, MOUTH_Y, math.cos(ang) * radius], dtype=np.float64)
-    return left, right
+    left_axis = np.array([-math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+    right_axis = np.array([math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+    left = np.array(
+        [-math.sin(ang) * HOLE_SURFACE, MOUTH_Y, math.cos(ang) * HOLE_SURFACE],
+        dtype=np.float64,
+    )
+    right = np.array(
+        [math.sin(ang) * HOLE_SURFACE, MOUTH_Y, math.cos(ang) * HOLE_SURFACE],
+        dtype=np.float64,
+    )
+    return (left, left_axis), (right, right_axis)
+
+
+def sd_finite_cylinder(
+    p: np.ndarray,
+    center: np.ndarray,
+    axis: np.ndarray,
+    radius: float,
+    half_len: float,
+) -> np.ndarray:
+    rel = p - center
+    axial = np.sum(rel * axis, axis=-1)
+    radial = length(rel - axis * axial[..., None])
+    d_rad = radial - radius
+    d_ax = np.abs(axial) - half_len
+    outside = np.sqrt(np.maximum(d_rad, 0.0) ** 2 + np.maximum(d_ax, 0.0) ** 2)
+    inside = np.minimum(np.maximum(d_rad, d_ax), 0.0)
+    return outside + inside
 
 
 def sd_wrap_slit(p: np.ndarray) -> np.ndarray:
-    """Horizontal sound slit wrapping ~152° across the front lower half."""
+    """Deep wrap-around mouth slot. Smooth everywhere; ends overlap the side holes."""
     x = p[..., 0]
     y = p[..., 1]
     z = p[..., 2]
     radial = np.sqrt(x * x + z * z)
     ang = np.arctan2(x, z)
-    # Follow the plump body: slightly larger radius toward the front.
-    major = 0.955 + 0.035 * np.clip(z, 0.0, 1.0)
-    torus = np.sqrt((radial - major) ** 2 + (y - MOUTH_Y) ** 2) - SLIT_HALF
-    # Soft angular clip so the slit ends cleanly at the resonance holes.
-    ang_out = (np.abs(ang) - SLIT_ARC) * 0.92
-    slit = np.maximum(torus, ang_out)
-    # Keep the carve on the outer shell and into the cavity, not through the back.
-    slit = np.maximum(slit, -0.08 - z)
-    slit = np.maximum(slit, 0.42 - radial)
+    # Elliptical section: thin vertically, deep enough to open into the cavity.
+    qy = (y - MOUTH_Y) / SLIT_HALF
+    qr = (radial - SLIT_MID) / SLIT_DEPTH
+    section = (np.sqrt(qy * qy + qr * qr) - 1.0) * min(SLIT_HALF, SLIT_DEPTH)
+    # Arc-length falloff, blended so the slit runs into both resonance holes.
+    ang_out = (np.abs(ang) - SLIT_ARC) * np.maximum(radial, 0.40)
+    slit = op_smooth_intersect(section, ang_out, 0.030)
+    # Front half only; smooth clip so the back shell stays closed.
+    slit = op_smooth_intersect(slit, 0.04 - z, 0.055)
     return slit
 
 
 def sd_resonance_holes(p: np.ndarray) -> np.ndarray:
-    left, right = hole_centers()
-    hole_l = sd_sphere(p - left, HOLE_RADIUS)
-    hole_r = sd_sphere(p - right, HOLE_RADIUS)
-    return op_union(hole_l, hole_r)
+    (left, left_axis), (right, right_axis) = hole_frames()
+    hole_l = sd_finite_cylinder(p, left, left_axis, HOLE_RADIUS, HOLE_HALF)
+    hole_r = sd_finite_cylinder(p, right, right_axis, HOLE_RADIUS, HOLE_HALF)
+    return op_smooth_union(hole_l, hole_r, 0.02)
+
+
+def sd_mouth(p: np.ndarray) -> np.ndarray:
+    """One continuous opening: wrap slit smoothly joined to both circular holes."""
+    return op_smooth_union(sd_wrap_slit(p), sd_resonance_holes(p), 0.045)
 
 
 def sd_crest(p: np.ndarray) -> np.ndarray:
@@ -198,47 +230,49 @@ def sd_under_slot(p: np.ndarray) -> np.ndarray:
     return slot
 
 
-def scale_relief(p: np.ndarray) -> np.ndarray:
-    """Overlapping fish-scale relief on mid-to-rear flanks and the lower belly."""
+def flank_mask(p: np.ndarray) -> np.ndarray:
+    """Smooth mid-to-rear flank weight. Front striking dome stays clear."""
     x = p[..., 0]
     y = p[..., 1]
     z = p[..., 2]
+    flank = smoothstep(0.32, 0.60, np.abs(x))
+    rear = smoothstep(0.24, -0.16, z)
+    region = 1.0 - (1.0 - flank) * (1.0 - rear * 0.88)
+    vert = smoothstep(-0.54, -0.34, y) * (1.0 - smoothstep(0.28, 0.50, y))
+    dome = smoothstep(0.04, 0.40, z) * smoothstep(-0.04, 0.22, y)
+    mouth_clear = smoothstep(0.11, 0.22, np.abs(y - MOUTH_Y))
+    hole_clear = smoothstep(-0.02, 0.10, sd_resonance_holes(p))
+    return region * vert * (1.0 - dome) * mouth_clear * hole_clear
 
-    flank = smoothstep(0.38, 0.68, np.abs(x))
-    rear = smoothstep(0.18, -0.22, z)
-    region = np.maximum(flank, rear * 0.9)
-    vert = smoothstep(-0.56, -0.38, y) * (1.0 - smoothstep(0.34, 0.54, y))
-    # Keep the upper-front striking dome smooth and luminous.
-    dome = smoothstep(0.02, 0.38, z) * smoothstep(-0.08, 0.18, y)
-    slit_clear = smoothstep(0.08, 0.18, np.abs(y - MOUTH_Y))
-    mask = region * vert * (1.0 - dome) * slit_clear
 
-    ang = np.arctan2(x, -z + 0.08)
-    rows = 9.0
-    cols = 14.0
-    v = (y + 0.56) / 1.08
-    u = ang / math.pi
-    row = np.floor(v * rows)
-    stagger = 0.5 * np.mod(row, 2.0)
-    fu = np.mod(u * cols + stagger, 1.0) - 0.5
-    fv = np.mod(v * rows, 1.0) - 0.5
-    # Teardrop scale: rounder at the free edge, tucked at the root.
-    sd = np.sqrt((fu * 1.18) ** 2 + ((fv + 0.10) * 1.42) ** 2)
-    bump = np.clip(1.0 - sd / 0.50, 0.0, 1.0) ** 1.55
-    rim = smoothstep(0.42, 0.50, sd) * smoothstep(0.60, 0.50, sd)
-    return (-0.011 * bump + 0.004 * rim) * mask
+def scale_relief(p: np.ndarray) -> np.ndarray:
+    """Gentle outward fish-scale lobes. Continuous sine field, never a cut."""
+    x = p[..., 0]
+    y = p[..., 1]
+    z = p[..., 2]
+    mask = flank_mask(p)
+    # Staggered overlapping lobes without floor/mod discontinuities.
+    stagger = np.sin(y * 9.2)
+    lobe_x = 0.5 + 0.5 * np.sin(x * 14.5 + 1.15 * stagger)
+    lobe_z = 0.5 + 0.5 * np.sin(z * 13.0 - 0.85 * stagger + y * 2.4)
+    lobe_y = 0.5 + 0.5 * np.cos(y * 16.0 + 0.55 * np.sin(x * 3.0))
+    lobe = lobe_x * (0.62 + 0.38 * lobe_z) * (0.70 + 0.30 * lobe_y)
+    lobe = lobe * lobe * (3.0 - 2.0 * lobe)
+    # Negative SDF offset raises the surface. Keep the lobes shallow and outward
+    # so the flank stays solid; 0.022 reads as carved scales without thinning the wall.
+    return -0.022 * lobe * mask
 
 
 def cloud_relief(p: np.ndarray) -> np.ndarray:
-    """Cloud-scroll grooves around the lower flanks and slit border."""
+    """Soft outward cloud-scroll lobes on the lower flanks."""
     x = p[..., 0]
     y = p[..., 1]
     z = p[..., 2]
-    lower = smoothstep(-0.08, -0.28, y) * (1.0 - smoothstep(-0.58, -0.66, y))
-    side = smoothstep(0.18, 0.48, np.abs(x) + 0.15 * np.maximum(-z, 0.0))
-    mask = lower * side
+    lower = smoothstep(-0.06, -0.26, y) * (1.0 - smoothstep(-0.56, -0.66, y))
+    side = smoothstep(0.16, 0.46, np.abs(x) + 0.12 * smoothstep(0.10, -0.20, z))
+    mask = lower * side * smoothstep(0.12, 0.22, np.abs(y - MOUTH_Y))
 
-    scrolls = 0.0
+    scrolls = np.zeros(p.shape[:-1], dtype=np.float64)
     centers = (
         (-0.72, -0.40, 0.18),
         (0.72, -0.40, 0.18),
@@ -251,26 +285,28 @@ def cloud_relief(p: np.ndarray) -> np.ndarray:
         dy = y - cy
         dz = z - cz
         rr = np.sqrt(dx * dx + dz * dz * 0.85 + dy * dy * 0.55)
-        an = np.arctan2(dy, dx + 1e-6)
-        spiral = np.sin(an * 2.0 + rr * 22.0)
-        band = smoothstep(0.22, 0.10, np.abs(rr - 0.16))
-        scrolls = np.maximum(scrolls, smoothstep(0.35, 0.85, spiral) * band)
+        # atan2 is continuous on each scroll disk; blend with a smooth radial band.
+        an = np.arctan2(dy, dx)
+        spiral = 0.5 + 0.5 * np.sin(an * 2.0 + rr * 18.0)
+        band = np.exp(-((rr - 0.16) ** 2) / 0.012)
+        scrolls = np.maximum(scrolls, spiral * band)
 
-    return 0.008 * scrolls * mask
+    return -0.012 * scrolls * mask
 
 
 def slit_border_ridge(p: np.ndarray) -> np.ndarray:
-    """Raised lips framing the wrap-around slit."""
+    """Raised lips framing the wrap-around mouth, faded smoothly at the holes."""
     x = p[..., 0]
     y = p[..., 1]
     z = p[..., 2]
     radial = np.sqrt(x * x + z * z)
     ang = np.arctan2(x, z)
-    on_arc = 1.0 - smoothstep(SLIT_ARC - 0.04, SLIT_ARC + 0.10, np.abs(ang))
-    near_shell = smoothstep(0.78, 0.92, radial)
-    lip = np.exp(-((np.abs(y - MOUTH_Y) - 0.078) ** 2) / 0.0016)
-    frontish = smoothstep(-0.12, 0.18, z)
-    return -0.010 * lip * on_arc * near_shell * frontish
+    on_arc = 1.0 - smoothstep(SLIT_ARC - 0.02, SLIT_ARC + 0.12, np.abs(ang))
+    near_shell = smoothstep(0.74, 0.92, radial)
+    lip = np.exp(-((np.abs(y - MOUTH_Y) - 0.080) ** 2) / 0.0018)
+    frontish = smoothstep(-0.08, 0.16, z)
+    hole_clear = smoothstep(-0.01, 0.08, sd_resonance_holes(p))
+    return -0.012 * lip * on_arc * near_shell * frontish * hole_clear
 
 
 def crest_border_ridge(p: np.ndarray) -> np.ndarray:
@@ -280,7 +316,7 @@ def crest_border_ridge(p: np.ndarray) -> np.ndarray:
 
 
 def relief(p: np.ndarray) -> np.ndarray:
-    return scale_relief(p) + cloud_relief(p) * 0.45 + crest_border_ridge(p)
+    return scale_relief(p) + cloud_relief(p) + slit_border_ridge(p) + crest_border_ridge(p)
 
 
 def body_sdf(p: np.ndarray) -> np.ndarray:
@@ -290,23 +326,66 @@ def body_sdf(p: np.ndarray) -> np.ndarray:
 
 def sd_carve(p: np.ndarray) -> np.ndarray:
     cavity = sd_inner_cavity(p)
-    slit = sd_wrap_slit(p)
-    holes = sd_resonance_holes(p)
+    mouth = sd_mouth(p)
     under = sd_under_slot(p)
-    carved = op_smooth_union(cavity, slit, 0.03)
-    carved = op_smooth_union(carved, holes, 0.025)
-    carved = op_smooth_union(carved, under, 0.02)
+    carved = op_smooth_union(cavity, mouth, 0.028)
+    carved = op_smooth_union(carved, under, 0.018)
     return carved
 
 
 def carved_sdf(p: np.ndarray) -> np.ndarray:
     body = body_sdf(p)
-    # Beveled lips on the slit and holes; keep the inner cavity a clean hollow.
-    carved = op_smooth_subtract(body, sd_inner_cavity(p), 0.012)
-    carved = op_smooth_subtract(carved, sd_wrap_slit(p), 0.016)
-    carved = op_smooth_subtract(carved, sd_resonance_holes(p), 0.014)
-    carved = op_smooth_subtract(carved, sd_under_slot(p), 0.012)
+    # Beveled mouth; cavity stays a clean hollow inset from the shell.
+    carved = op_smooth_subtract(body, sd_inner_cavity(p), 0.014)
+    carved = op_smooth_subtract(carved, sd_mouth(p), 0.024)
+    carved = op_smooth_subtract(carved, sd_under_slot(p), 0.010)
     return carved
+
+
+def assert_wall_thickness() -> None:
+    """Require solid shell outside the intentional mouth and under-slot openings."""
+    ys = np.linspace(-0.52, 0.52, 17)
+    angs = np.linspace(0.0, 2.0 * math.pi, 36, endpoint=False)
+    radii = np.linspace(1.42, 0.12, 90)
+    min_thickness = 1e9
+    checked = 0
+    for y in ys:
+        for ang in angs:
+            direction = np.array([math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+            pts = np.stack(
+                [direction[0] * radii, np.full_like(radii, y), direction[2] * radii],
+                axis=-1,
+            )
+            carved = carved_sdf(pts)
+            body = body_sdf(pts)
+            mouth = sd_mouth(pts)
+            under = sd_under_slot(pts)
+            outer_idx = None
+            for i in range(1, len(radii)):
+                if carved[i - 1] > 0.0 and carved[i] <= 0.0:
+                    outer_idx = i
+                    break
+            if outer_idx is None:
+                continue
+            if mouth[outer_idx] < 0.03 or under[outer_idx] < 0.03:
+                continue
+            if body[outer_idx] > 0.02:
+                continue
+            inner_idx = None
+            for i in range(outer_idx + 1, len(radii)):
+                if carved[i] > 0.0:
+                    inner_idx = i
+                    break
+            if inner_idx is None:
+                continue
+            thickness = float(radii[outer_idx] - radii[inner_idx])
+            min_thickness = min(min_thickness, thickness)
+            checked += 1
+    print(f"Wall samples {checked}, min thickness {min_thickness:.3f}")
+    if checked < 40 or min_thickness < MIN_WALL:
+        raise SystemExit(
+            f"Shell wall thickness {min_thickness:.3f} is below the {MIN_WALL:.2f} minimum"
+        )
 
 
 def sample_volume() -> tuple[np.ndarray, np.ndarray]:
@@ -425,8 +504,26 @@ def spherical_uvs(verts: np.ndarray) -> np.ndarray:
 
 def classify_faces(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     centroids = verts[faces].mean(axis=1)
-    interior = sd_carve(centroids) < 0.012
+    # Mouth-wall centroids sit on the cutter surface, so mark recessed faces
+    # inside the shell as cavity while leaving the outer lips on the body.
+    recessed = sd_body(centroids) < -0.018
+    interior = (sd_inner_cavity(centroids) < 0.025) | (recessed & (sd_mouth(centroids) < 0.016))
     return faces[~interior], faces[interior]
+
+
+def assert_closed_mesh(verts: np.ndarray, faces: np.ndarray, label: str) -> None:
+    edges = np.concatenate(
+        [faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]],
+        axis=0,
+    )
+    edges = np.sort(edges, axis=1)
+    keys = edges[:, 0].astype(np.int64) * (len(verts) + 1) + edges[:, 1]
+    _, counts = np.unique(keys, return_counts=True)
+    boundary = int(np.sum(counts == 1))
+    nonmanifold = int(np.sum(counts > 2))
+    print(f"{label} mesh boundary edges {boundary}, nonmanifold {nonmanifold}")
+    if boundary or nonmanifold:
+        raise SystemExit(f"{label} mesh is not watertight")
 
 
 def compact_mesh(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -451,66 +548,10 @@ def simplify_mesh(
         verts.astype(np.float32),
         faces.astype(np.int32),
         target_count=target_faces,
-        agg=3.2,
+        agg=2.4,
         preserve_border=preserve_border,
     )
     return simple_verts.astype(np.float32), simple_faces.astype(np.int32)
-
-
-def preserve_carved_detail(
-    verts: np.ndarray,
-    faces: np.ndarray,
-    target_faces: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Keep slit and resonance holes unsimplified; lightly simplify crest and scales."""
-    centroids = verts[faces].mean(axis=1)
-    slit = sd_wrap_slit(centroids)
-    holes = sd_resonance_holes(centroids)
-    crest = sd_crest(centroids)
-    scales = np.abs(scale_relief(centroids)) > 0.003
-    critical = (slit < 0.12) | (holes < 0.08)
-    detail = (~critical) & ((crest < 0.10) | scales)
-    rest = ~(critical | detail)
-    critical_faces = faces[critical]
-    detail_faces = faces[detail]
-    rest_faces = faces[rest]
-    print(
-        f"Critical faces {len(critical_faces)}, detail faces {len(detail_faces)}, "
-        f"shell faces {len(rest_faces)}"
-    )
-
-    detail_budget = min(DETAIL_FACE_BUDGET, max(len(detail_faces), 1))
-    rest_budget = max(target_faces - len(critical_faces) - detail_budget, 6000)
-    rest_verts, rest_faces = compact_mesh(verts, rest_faces)
-    rest_verts, rest_faces = simplify_mesh(
-        rest_verts,
-        rest_faces,
-        rest_budget,
-        preserve_border=False,
-    )
-
-    detail_verts, detail_faces = compact_mesh(verts, detail_faces)
-    detail_verts, detail_faces = simplify_mesh(
-        detail_verts,
-        detail_faces,
-        detail_budget,
-        preserve_border=False,
-    )
-    critical_verts, critical_faces = compact_mesh(verts, critical_faces)
-
-    offset_d = len(critical_verts)
-    offset_r = offset_d + len(detail_verts)
-    merged_verts = np.concatenate([critical_verts, detail_verts, rest_verts], axis=0)
-    merged_faces = np.concatenate(
-        [critical_faces, detail_faces + offset_d, rest_faces + offset_r],
-        axis=0,
-    )
-    merged_verts, merged_faces = weld_mesh(merged_verts, merged_faces)
-    print(
-        f"Critical kept {len(critical_faces)} faces, detail kept {len(detail_faces)} faces, "
-        f"shell kept {len(rest_faces)} faces, merged {len(merged_faces)}"
-    )
-    return merged_verts, merged_faces
 
 
 def weld_mesh(
@@ -644,6 +685,7 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
 
 def main() -> None:
     print(f"Sampling SDF grid {GRID}^3 ...")
+    assert_wall_thickness()
     volume, spacing = sample_volume()
     verts, faces, _normals, _values = marching_cubes(
         volume,
@@ -656,10 +698,14 @@ def main() -> None:
     faces = faces.astype(np.int32)
     faces = faces[:, ::-1]
     print(f"Extracted {len(verts)} verts, {len(faces)} faces")
+    assert_closed_mesh(verts, faces, "raw")
 
     verts = taubin_smooth(verts, faces, iterations=1)
-    verts, faces = preserve_carved_detail(verts, faces, FACE_TARGET)
+    # Simplify the closed shell as one mesh. Splitting regions first opens cracks.
+    verts, faces = simplify_mesh(verts, faces, FACE_TARGET, preserve_border=False)
+    verts, faces = weld_mesh(verts, faces)
     print(f"Simplified to {len(verts)} verts, {len(faces)} faces")
+    assert_closed_mesh(verts, faces, "simplified")
 
     body_faces, cavity_faces = classify_faces(verts, faces)
     print(f"Body faces {len(body_faces)}, cavity faces {len(cavity_faces)}")

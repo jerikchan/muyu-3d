@@ -251,8 +251,8 @@ void main(){
   sealMark = max(sealMark, line(max(abs(q.x), abs(q.y))*1.15 - 0.08, 0.009));
   float glyph = step(abs(q.x), 0.042) * step(abs(q.y), 0.07);
   sealMark = max(sealMark, glyph * 0.9);
-  float holeL = length(p - vec3(-0.952, -0.175, 0.273));
-  float holeR = length(p - vec3(0.952, -0.175, 0.273));
+  float holeL = length(p - vec3(-0.452, -0.175, 0.926));
+  float holeR = length(p - vec3(0.452, -0.175, 0.926));
   float holeMask = smoothstep(0.16, 0.24, min(holeL, holeR));
   float mask = side * vert * rearish * holeMask * (1.0 - clamp(vC, 0.0, 1.0));
   float glow = 0.0;
