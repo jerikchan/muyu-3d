@@ -1,12 +1,12 @@
 # 3D 木鱼
 
-面向移动端的 Three.js 木鱼小游戏，也是可复用的 3D 模板。默认画风是已确认的旷野赛璐璐，写实 PBR 作为第二种内置画风。画风通过插件注册，界面会自动列出已注册的画风和配色。
+面向移动端的 Three.js 木鱼小游戏，也是可复用的 3D 模板。默认画风是已确认的旷野赛璐璐。画风通过插件注册，界面会自动列出已注册的画风和配色。底部默认只显示当前风格胶囊，点开后展开画风抽屉。
 
 ## 技术栈
 
 - Vite + TypeScript + Three.js
 - 运行时用 `GLTFLoader` 加载 `public/models/muyu.glb`
-- 画风插件：`ShaderMaterial` 或 PBR 材质、可选描边、背景、敲击反馈
+- 画风插件：`ShaderMaterial` 或 PBR 材质、可选描边、背景、敲击反馈、可选后处理出图
 - WebAudio 合成木鱼「笃」声
 
 ## 目录
@@ -18,9 +18,10 @@
 | `src/audio/` | 合成敲击声 |
 | `src/sdk-bridge/` | `web` / `douyin-feed` / `douyin-detail` 适配桩 |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
+| `src/ui/` | 功德计数与可收起画风抽屉 |
 | `scripts/generate-muyu-glb.py` | 按赛璐璐原型 SDF 生成木鱼 GLB |
 
-替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition` 与 `cavity` 属性，赛璐璐着色器按物体空间读取它们。
+替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition` 与 `cavity` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。
 
 ## 开发
 
@@ -31,6 +32,8 @@ npm run generate:model
 npm run dev
 ```
 
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。
+
 ## 画风插件
 
 每种画风是一个 `ArtStyleDefinition`，在 `src/styles/registry.ts` 注册。核心场景和界面只读取注册表，不写死具体画风。
@@ -38,15 +41,18 @@ npm run dev
 画风需要提供：
 
 - `id`、`name`、`description`
-- `subPalettes`：每项含 `id`、`name`、色板 `swatch`
+- `vibeTag`、`paletteStrip`：抽屉卡片上的短标签和四色条，可选
+- `uiTone`：`light` 或 `dark`，用于浅色/深色背景上的界面对比，可选
+- `subPalettes`：每项含 `id`、`name`、色板 `swatch`；也可附带 `colors`、`uiTheme`、`uiTone`
 - `createMaterial(mesh, subPalette)`：返回 `ShaderMaterial` 或 PBR 材质
 - `createOutline(mesh)`：可选，例如 inverted-hull 剪影描边
 - `createBackdrop(scene, camera, renderer)`：背景、光照、接触阴影等
 - `onTap(ctx)`：敲击反馈
 - `update(dt, elapsed, state)`：每帧更新
+- `render(ctx)`：可选后处理出图。像素化、宣纸叠层等走这条路径；未提供时由宿主直接 `renderer.render(scene, camera)`。`ctx.width` / `ctx.height` 是 CSS 像素，供 `setViewport` 使用；离屏目标用 `ctx.pixelWidth` / `ctx.pixelHeight`
 - `dispose()`：切换画风时释放资源
 
-新增画风只需要两步：新增模块，并在注册表里登记。不要改 `src/muyu/scene.ts` 或界面代码。
+新增画风只需要两步：新增模块，并在注册表里登记。不要改 `src/muyu/scene.ts` 或界面代码。宿主会在每帧调用可选的 `render`，切回未提供该钩子的画风时自动恢复默认出图。
 
 ```ts
 // src/styles/inkWash.ts
@@ -60,6 +66,7 @@ export function createInkWashStyle(): ArtStyleDefinition {
     id: 'ink-wash',
     name: '水墨',
     description: '宣纸底与墨色木鱼',
+    vibeTag: '淡墨留白',
     defaultSubPalette: 'lightInk',
     subPalettes: [
       { id: 'lightInk', name: '淡墨', swatch: '#6E7B74' },
@@ -120,17 +127,25 @@ const inkInfo = createInkWashStyle()
 
 const REGISTERED = [
   { info: celInfo, create: createCelBotwStyle },
+  { info: sumiInfo, create: createSumiOkamiStyle },
+  { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },
   { info: inkInfo, create: createInkWashStyle },
 ]
 ```
 
-注册后，底部画风按钮和配色按钮会自动出现「水墨 / 淡墨 / 浓墨」。
+注册后，画风抽屉会自动出现新卡片和对应配色。
 
 ## 内置画风
 
 - `cel-botw` 旷野赛璐璐：二阶赛璐璐、深色剪影描边、金色轮廓光、神庙符文、敲击金环与蓝环。配色为神庙古木、英杰青瓷、古神庙金。
+- `sumi-okami` 水墨写意：粗细随视角和噪声变化的松烟墨线、宣纸纤维、远山淡墨与风纹。敲击出现朱砂印环与天青风旋。配色为宣纸松烟、朱砂赤印、青岚墨韵。出图时叠加全幅宣纸纤维。
+- `pixel-stardew` 田园像素：把场景渲到短边约 240px 的低分辨率目标，再用 `NearestFilter` 放大，并做色阶量化与 4×4 Bayer 抖动。配色为丰收麦田、夜港微光、冬日留白。切回其他画风时关闭该像素化通道。
 - `studio-pbr` 写实 PBR：工作室光照与檀木、白玉、鎏金。
+
+## 界面
+
+默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，下方是当前风格的配色。点卡片会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
 
 ## 平台桩
 

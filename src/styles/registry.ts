@@ -1,5 +1,7 @@
 import { createCelBotwStyle } from './celBotw'
+import { createPixelStardewStyle } from './pixelStardew'
 import { createStudioPbrStyle } from './studioPbr'
+import { createSumiOkamiStyle } from './sumiOkami'
 import type { ArtStyleFactory, ArtStyleInfo } from './types'
 
 interface RegisteredStyle {
@@ -8,10 +10,14 @@ interface RegisteredStyle {
 }
 
 const celInfo = createCelBotwStyle()
+const sumiInfo = createSumiOkamiStyle()
+const pixelInfo = createPixelStardewStyle()
 const studioInfo = createStudioPbrStyle()
 
 const REGISTERED: RegisteredStyle[] = [
   { info: celInfo, create: createCelBotwStyle },
+  { info: sumiInfo, create: createSumiOkamiStyle },
+  { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },
 ]
 

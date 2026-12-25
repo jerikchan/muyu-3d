@@ -28,13 +28,46 @@
       <div class="merit-pop" id="merit-pop" hidden>功德 +1</div>
 
       <nav class="hud-bottom" aria-label="木鱼控制">
-        <div class="switch-row" id="style-switcher" role="group" aria-label="画风"></div>
-        <div class="switch-row">
-          <button type="button" class="chip" id="btn-autorotate" aria-pressed="false">自动旋转</button>
-          <button type="button" class="chip" id="btn-reset">重置视角</button>
+        <button type="button" class="style-pill" id="style-pill" aria-expanded="false" aria-controls="style-drawer">
+          <span class="pill-swatch" id="pill-swatch" aria-hidden="true"></span>
+          <span class="pill-copy">
+            <span class="pill-label" id="pill-label">旷野赛璐璐 · 神庙古木</span>
+            <span class="pill-hint">切换风格</span>
+          </span>
+          <span class="pill-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="hud-actions">
+          <button type="button" class="icon-btn" id="btn-autorotate" aria-pressed="false" aria-label="自动旋转" title="自动旋转">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M5 4.8v4.4h4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-reset" aria-label="重置视角" title="重置视角">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
-        <div class="switch-row" id="palette-switcher" role="group" aria-label="配色"></div>
       </nav>
+
+      <div class="style-drawer-backdrop" id="style-drawer-backdrop" hidden></div>
+      <aside class="style-drawer" id="style-drawer" hidden aria-label="画风选择">
+        <div class="drawer-handle" id="drawer-handle" aria-hidden="true"></div>
+        <div class="drawer-head">
+          <div>
+            <p class="drawer-kicker">画风图鉴</p>
+            <h2>选择风格与配色</h2>
+          </div>
+          <button type="button" class="drawer-close" id="drawer-close" aria-label="收起画风面板">收起</button>
+        </div>
+        <div class="style-cards" id="style-cards" role="listbox" aria-label="画风"></div>
+        <div class="palette-block">
+          <p class="palette-kicker">当前风格配色</p>
+          <div class="palette-row" id="palette-switcher" role="group" aria-label="配色"></div>
+        </div>
+      </aside>
 
       <div class="loader" id="loader">正在请出木鱼…</div>
     </div>

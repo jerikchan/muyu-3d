@@ -4,6 +4,9 @@ export interface SubPalette {
   id: string
   name: string
   swatch: string
+  colors?: readonly string[]
+  uiTheme?: StyleUiTheme
+  uiTone?: 'light' | 'dark'
 }
 
 export interface StyleUiTheme {
@@ -49,10 +52,25 @@ export interface BackdropHandle {
   dispose: () => void
 }
 
+export interface StyleRenderContext {
+  renderer: THREE.WebGLRenderer
+  scene: THREE.Scene
+  camera: THREE.Camera
+  /** CSS pixel size. `setViewport` multiplies this by the renderer pixel ratio. */
+  width: number
+  height: number
+  /** Drawing-buffer size in physical pixels, for offscreen render targets. */
+  pixelWidth: number
+  pixelHeight: number
+}
+
 export interface ArtStyleInfo {
   id: string
   name: string
   description: string
+  vibeTag?: string
+  paletteStrip?: readonly string[]
+  uiTone?: 'light' | 'dark'
   subPalettes: readonly SubPalette[]
   defaultSubPalette: string
   uiTheme: StyleUiTheme
@@ -70,7 +88,20 @@ export interface ArtStyleDefinition extends ArtStyleInfo {
   ) => BackdropHandle
   onTap: (ctx: TapContext) => void
   update: (dt: number, elapsed: number, state: StyleFrameState) => void
+  /** Optional custom present path, used by pixelation and paper-overlay styles. */
+  render?: (ctx: StyleRenderContext) => void
   dispose: () => void
 }
 
 export type ArtStyleFactory = () => ArtStyleDefinition
+
+export function resolveStylePresentation(
+  style: ArtStyleInfo,
+  subPaletteId: string,
+): { theme: StyleUiTheme; tone: 'light' | 'dark' } {
+  const palette = style.subPalettes.find((item) => item.id === subPaletteId)
+  return {
+    theme: palette?.uiTheme ?? style.uiTheme,
+    tone: palette?.uiTone ?? style.uiTone ?? 'light',
+  }
+}
