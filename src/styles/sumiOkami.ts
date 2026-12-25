@@ -83,9 +83,11 @@ export function createSumiOkamiStyle(): ArtStyleDefinition {
       fragmentShader: SUMI_FISH_FRAGMENT,
       uniforms: {
         ...uniforms(),
-        uOutline: { value: 0.024 },
+        uOutline: { value: 0.020 },
       },
       side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
       toneMapped: false,
     })
     paperMaterial = new THREE.ShaderMaterial({
