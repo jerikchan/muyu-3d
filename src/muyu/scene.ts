@@ -79,7 +79,15 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointer, rig.camera)
     const hits = raycaster.intersectObject(muyu, true)
-    const hit = hits.find((item) => item.object.name !== 'CelOutline' && item.object.name !== 'CelBackdrop')
+    const hit = hits.find((item) => {
+      const name = item.object.name
+      return (
+        item.object.userData.ignoreHit !== true &&
+        !name.includes('Outline') &&
+        !name.includes('Backdrop') &&
+        !name.includes('Vfx')
+      )
+    })
     return hit?.point ?? null
   }
 
@@ -144,7 +152,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       rig.controls.update()
       strike.update(dt)
       host.update(dt, (now - started) / 1000)
-      studio.renderer.render(scene, rig.camera)
+      host.render()
     }
     requestAnimationFrame(tick)
   }

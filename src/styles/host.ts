@@ -4,6 +4,7 @@ import type {
   ArtStyleDefinition,
   BackdropHandle,
   StyleFrameState,
+  StyleRenderContext,
   SubPalette,
   TapContext,
 } from './types'
@@ -108,6 +109,26 @@ export class StyleHost {
     this.backdrop?.resize(size.x, size.y)
   }
 
+  render(): void {
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2())
+    this.renderer.setRenderTarget(null)
+    this.renderer.setViewport(0, 0, size.x, size.y)
+    if (this.style?.render) {
+      const ctx: StyleRenderContext = {
+        renderer: this.renderer,
+        scene: this.scene,
+        camera: this.camera,
+        width: size.x,
+        height: size.y,
+      }
+      this.style.render(ctx)
+      this.renderer.setRenderTarget(null)
+      this.renderer.setViewport(0, 0, size.x, size.y)
+      return
+    }
+    this.renderer.render(this.scene, this.camera)
+  }
+
   dispose(): void {
     this.disposeActive()
   }
@@ -119,7 +140,12 @@ export class StyleHost {
     this.clearOutlines()
     this.muyu.traverse((obj) => {
       const mesh = obj as THREE.Mesh
-      if (!mesh.isMesh || mesh.name === 'CelOutline') {
+      if (
+        !mesh.isMesh ||
+        mesh.name.includes('Outline') ||
+        mesh.name.includes('Backdrop') ||
+        mesh.userData.ignoreHit === true
+      ) {
         return
       }
       const previous = mesh.material

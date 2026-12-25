@@ -19,6 +19,9 @@ export function createStudioPbrStyle(): ArtStyleDefinition {
     id: 'studio-pbr',
     name: '写实 PBR',
     description: '工作室光照下的檀木、白玉与鎏金',
+    vibeTag: '写实光影',
+    paletteStrip: ['#EFE8DC', '#8C3A2A', '#F3EAD8', '#D4AE55'],
+    uiTone: 'light',
     defaultSubPalette: 'rosewood',
     subPalettes: [
       { id: 'rosewood', name: '檀木', swatch: '#8C3A2A' },

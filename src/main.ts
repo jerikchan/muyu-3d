@@ -29,11 +29,29 @@ async function boot(): Promise<void> {
     onStyleChange: (styleId, subPaletteId) => overlay.syncStyle(styleId, subPaletteId),
   })
 
+  const params = new URLSearchParams(window.location.search)
+  const styleParam = params.get('style')
+  const paletteParam = params.get('palette')
+  if (styleParam) {
+    app.setStyle(styleParam)
+  }
+  if (paletteParam) {
+    app.setSubPalette(paletteParam)
+  }
+
   overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
   overlay.hideLoader()
 
-  const debugWindow = window as Window & { __muyuApp?: MuyuApp }
+  if (params.get('drawer') === '1') {
+    overlay.openDrawer()
+  }
+
+  const debugWindow = window as Window & {
+    __muyuApp?: MuyuApp
+    __muyuOverlay?: typeof overlay
+  }
   debugWindow.__muyuApp = app
+  debugWindow.__muyuOverlay = overlay
 }
 
 void boot().catch((error: unknown) => {

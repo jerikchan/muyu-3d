@@ -80,6 +80,9 @@ export function createCelBotwStyle(): ArtStyleDefinition {
     id: 'cel-botw',
     name: '旷野赛璐璐',
     description: '旷野之息式二阶赛璐璐、神庙符文与晨雾草地',
+    vibeTag: '二阶赛璐璐',
+    paletteStrip: ['#DDE8D0', '#C69D48', '#3778B5', '#4E7A3A'],
+    uiTone: 'light',
     defaultSubPalette: 'templeWood',
     subPalettes: [
       { id: 'templeWood', name: '神庙古木', swatch: '#C69D48' },

@@ -1,4 +1,10 @@
-import { DEFAULT_STYLE_ID, getArtStyleInfo, listArtStyles, type StyleUiTheme } from '../styles'
+import {
+  DEFAULT_STYLE_ID,
+  getArtStyleInfo,
+  listArtStyles,
+  resolveStylePresentation,
+  type StyleUiTheme,
+} from '../styles'
 
 export interface OverlayHandlers {
   onAutoRotate: (enabled: boolean) => void
@@ -11,6 +17,8 @@ export function bindOverlay(handlers: OverlayHandlers): {
   setMerit: (count: number) => void
   hideLoader: () => void
   syncStyle: (styleId: string, subPaletteId: string) => void
+  openDrawer: () => void
+  closeDrawer: () => void
 } {
   const merit = document.querySelector<HTMLElement>('#merit')
   const meritCount = document.querySelector<HTMLElement>('#merit-count')
@@ -18,18 +26,44 @@ export function bindOverlay(handlers: OverlayHandlers): {
   const autoBtn = document.querySelector<HTMLButtonElement>('#btn-autorotate')
   const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
   const loader = document.querySelector<HTMLElement>('#loader')
-  const styleGroup = document.querySelector<HTMLElement>('#style-switcher')
+  const pill = document.querySelector<HTMLButtonElement>('#style-pill')
+  const pillSwatch = document.querySelector<HTMLElement>('#pill-swatch')
+  const pillLabel = document.querySelector<HTMLElement>('#pill-label')
+  const styleCards = document.querySelector<HTMLElement>('#style-cards')
   const paletteGroup = document.querySelector<HTMLElement>('#palette-switcher')
+  const drawer = document.querySelector<HTMLElement>('#style-drawer')
+  const backdrop = document.querySelector<HTMLElement>('#style-drawer-backdrop')
+  const closeBtn = document.querySelector<HTMLButtonElement>('#drawer-close')
+  const handle = document.querySelector<HTMLElement>('#drawer-handle')
 
-  if (!merit || !meritCount || !meritPop || !autoBtn || !resetBtn || !loader || !styleGroup || !paletteGroup) {
+  if (
+    !merit ||
+    !meritCount ||
+    !meritPop ||
+    !autoBtn ||
+    !resetBtn ||
+    !loader ||
+    !pill ||
+    !pillSwatch ||
+    !pillLabel ||
+    !styleCards ||
+    !paletteGroup ||
+    !drawer ||
+    !backdrop ||
+    !closeBtn ||
+    !handle
+  ) {
     throw new Error('Overlay markup is incomplete')
   }
 
   let autoRotate = false
-  let activeStyle = DEFAULT_STYLE_ID
+  let drawerOpen = false
+  let dragStartY = 0
+  let dragDelta = 0
 
-  const applyTheme = (theme: StyleUiTheme) => {
+  const applyTheme = (theme: StyleUiTheme, tone: 'light' | 'dark') => {
     const root = document.documentElement
+    root.dataset.uiTone = tone
     root.style.setProperty('--ink', theme.ink)
     root.style.setProperty('--ink-soft', theme.inkSoft)
     root.style.setProperty('--gold', theme.gold)
@@ -43,6 +77,40 @@ export function bindOverlay(handlers: OverlayHandlers): {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
   }
 
+  const setDrawerOpen = (open: boolean) => {
+    drawerOpen = open
+    pill.setAttribute('aria-expanded', String(open))
+    drawer.hidden = false
+    backdrop.hidden = false
+    drawer.setAttribute('aria-hidden', String(!open))
+    if (open) {
+      requestAnimationFrame(() => {
+        drawer.classList.add('is-open')
+        backdrop.classList.add('is-open')
+      })
+    } else {
+      drawer.classList.remove('is-open')
+      backdrop.classList.remove('is-open')
+      window.setTimeout(() => {
+        if (!drawerOpen) {
+          drawer.hidden = true
+          backdrop.hidden = true
+        }
+      }, 280)
+    }
+    document.body.classList.toggle('drawer-open', open)
+  }
+
+  const renderSwatch = (host: HTMLElement, colors: readonly string[]) => {
+    host.replaceChildren()
+    for (const color of colors.slice(0, 4)) {
+      const dot = document.createElement('span')
+      dot.className = 'swatch-dot'
+      dot.style.background = color
+      host.append(dot)
+    }
+  }
+
   const renderPalettes = (styleId: string, subPaletteId: string) => {
     const style = getArtStyleInfo(styleId)
     paletteGroup.replaceChildren()
@@ -52,10 +120,16 @@ export function bindOverlay(handlers: OverlayHandlers): {
       button.className = 'chip palette'
       button.dataset.palette = palette.id
       button.classList.toggle('is-active', palette.id === subPaletteId)
-      const swatch = document.createElement('span')
-      swatch.className = 'swatch'
-      swatch.style.background = palette.swatch
-      button.append(swatch, document.createTextNode(palette.name))
+      const dots = document.createElement('span')
+      dots.className = 'chip-dots'
+      const colors = palette.colors ?? [palette.swatch]
+      for (const color of colors) {
+        const swatch = document.createElement('span')
+        swatch.className = 'swatch'
+        swatch.style.background = color
+        dots.append(swatch)
+      }
+      button.append(dots, document.createTextNode(palette.name))
       button.addEventListener('click', () => {
         handlers.onSubPalette(palette.id)
       })
@@ -64,17 +138,69 @@ export function bindOverlay(handlers: OverlayHandlers): {
   }
 
   for (const style of listArtStyles()) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'chip style'
-    button.dataset.style = style.id
-    button.textContent = style.name
-    button.title = style.description
-    button.addEventListener('click', () => {
+    const card = document.createElement('button')
+    card.type = 'button'
+    card.className = 'style-card'
+    card.dataset.style = style.id
+    card.setAttribute('role', 'option')
+    const strip = document.createElement('span')
+    strip.className = 'style-strip'
+    const colors = style.paletteStrip ?? style.subPalettes.map((item) => item.swatch)
+    for (const color of colors.slice(0, 4)) {
+      const band = document.createElement('span')
+      band.style.background = color
+      strip.append(band)
+    }
+    const name = document.createElement('span')
+    name.className = 'style-card-name'
+    name.textContent = style.name
+    const tag = document.createElement('span')
+    tag.className = 'style-card-tag'
+    tag.textContent = style.vibeTag ?? style.description.slice(0, 6)
+    card.append(strip, name, tag)
+    card.title = style.description
+    card.addEventListener('click', () => {
       handlers.onStyle(style.id)
     })
-    styleGroup.append(button)
+    styleCards.append(card)
   }
+
+  pill.addEventListener('click', () => {
+    setDrawerOpen(!drawerOpen)
+  })
+  closeBtn.addEventListener('click', () => setDrawerOpen(false))
+  backdrop.addEventListener('click', () => setDrawerOpen(false))
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && drawerOpen) {
+      setDrawerOpen(false)
+    }
+  })
+
+  handle.addEventListener('pointerdown', (event) => {
+    dragStartY = event.clientY
+    dragDelta = 0
+    handle.setPointerCapture(event.pointerId)
+  })
+  handle.addEventListener('pointermove', (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) {
+      return
+    }
+    dragDelta = Math.max(0, event.clientY - dragStartY)
+    drawer.style.transform = `translateY(${dragDelta}px)`
+  })
+  const endDrag = (event: PointerEvent) => {
+    if (!handle.hasPointerCapture(event.pointerId)) {
+      return
+    }
+    handle.releasePointerCapture(event.pointerId)
+    drawer.style.transform = ''
+    if (dragDelta > 72) {
+      setDrawerOpen(false)
+    }
+    dragDelta = 0
+  }
+  handle.addEventListener('pointerup', endDrag)
+  handle.addEventListener('pointercancel', endDrag)
 
   autoBtn.addEventListener('click', () => {
     autoRotate = !autoRotate
@@ -87,13 +213,21 @@ export function bindOverlay(handlers: OverlayHandlers): {
   })
 
   const syncStyle = (styleId: string, subPaletteId: string) => {
-    activeStyle = styleId
     const style = getArtStyleInfo(styleId)
-    applyTheme(style.uiTheme)
-    for (const button of styleGroup.querySelectorAll<HTMLButtonElement>('.style')) {
-      button.classList.toggle('is-active', button.dataset.style === styleId)
+    const palette =
+      style.subPalettes.find((item) => item.id === subPaletteId) ??
+      style.subPalettes.find((item) => item.id === style.defaultSubPalette) ??
+      style.subPalettes[0]
+    const presentation = resolveStylePresentation(style, palette.id)
+    applyTheme(presentation.theme, presentation.tone)
+    pillLabel.textContent = `${style.name} · ${palette.name}`
+    renderSwatch(pillSwatch, style.paletteStrip ?? palette.colors ?? [palette.swatch])
+    for (const card of styleCards.querySelectorAll<HTMLButtonElement>('.style-card')) {
+      const active = card.dataset.style === styleId
+      card.classList.toggle('is-active', active)
+      card.setAttribute('aria-selected', String(active))
     }
-    renderPalettes(activeStyle, subPaletteId)
+    renderPalettes(styleId, palette.id)
   }
 
   syncStyle(DEFAULT_STYLE_ID, getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette)
@@ -115,5 +249,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
       loader.classList.add('is-done')
     },
     syncStyle,
+    openDrawer: () => setDrawerOpen(true),
+    closeDrawer: () => setDrawerOpen(false),
   }
 }
