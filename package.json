@@ -1,0 +1,20 @@
+{
+  "name": "muyu-3d",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "generate:model": "python3 scripts/generate-muyu-glb.py",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

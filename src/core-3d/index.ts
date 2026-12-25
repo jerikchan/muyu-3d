@@ -1,0 +1,8 @@
+export { createStudioRenderer } from './renderer'
+export type { StudioRenderer } from './renderer'
+export { applyStudioLighting } from './lighting'
+export type { StudioLighting } from './lighting'
+export { createOrbitRig } from './camera'
+export type { OrbitRig } from './camera'
+export { applyMaterialPreset, getMaterialPreset } from './materials'
+export type { MaterialId, MaterialPreset } from './materials'
