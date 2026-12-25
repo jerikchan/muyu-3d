@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+    />
+    <meta name="theme-color" content="#DDE8D0" />
+    <title>3D 木鱼</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="stage" aria-label="3D 木鱼"></canvas>
+
+      <header class="hud-top">
+        <div class="brand">
+          <h1>3D 木鱼</h1>
+          <p>拖动 360° 旋转 · 轻点敲击</p>
+        </div>
+        <div class="merit" id="merit" aria-live="polite">
+          <span class="merit-label">功德</span>
+          <span class="merit-count" id="merit-count">0</span>
+        </div>
+      </header>
+
+      <div class="merit-pop" id="merit-pop" hidden>功德 +1</div>
+
+      <nav class="hud-bottom" aria-label="木鱼控制">
+        <div class="switch-row" id="style-switcher" role="group" aria-label="画风"></div>
+        <div class="switch-row">
+          <button type="button" class="chip" id="btn-autorotate" aria-pressed="false">自动旋转</button>
+          <button type="button" class="chip" id="btn-reset">重置视角</button>
+        </div>
+        <div class="switch-row" id="palette-switcher" role="group" aria-label="配色"></div>
+      </nav>
+
+      <div class="loader" id="loader">正在请出木鱼…</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
