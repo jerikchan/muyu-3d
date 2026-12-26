@@ -109,14 +109,17 @@ void main(){
 export const PIXEL_FISH_VERTEX = /* glsl */ `
 attribute vec3 celPosition;
 attribute float cavity;
+attribute float crevice;
 uniform float uOutline;
 varying vec3 vP;
 varying vec3 vN;
 varying float vC;
+varying float vK;
 varying vec3 vW;
 void main(){
   vP = celPosition;
   vC = cavity;
+  vK = crevice;
   vec3 n = normalize(normal);
   vec3 sp = position + n * uOutline * (1.0 - 0.55 * cavity);
   vec4 w = modelMatrix * vec4(sp, 1.0);
@@ -131,6 +134,7 @@ precision highp float;
 varying vec3 vP;
 varying vec3 vN;
 varying float vC;
+varying float vK;
 varying vec3 vW;
 uniform int uMat;
 uniform float uOutline;
@@ -167,6 +171,8 @@ void main(){
     col += hi * exp(-uTap*3.4) * 0.28;
   }
   float cav = clamp(vC, 0.0, 1.0);
+  float crease = clamp(vK, 0.0, 1.0);
+  col = mix(col, shd * 0.78, step(0.42, crease) * 0.55);
   col = mix(col, ink, step(0.35, cav));
   gl_FragColor = vec4(col, 1.0);
 }

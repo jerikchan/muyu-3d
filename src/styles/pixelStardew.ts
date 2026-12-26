@@ -263,7 +263,7 @@ export function createPixelStardewStyle(): ArtStyleDefinition {
       fragmentShader: PIXEL_FISH_FRAGMENT,
       uniforms: {
         uMat: { value: paletteIndex(activePalette) },
-        uOutline: { value: 0.018 },
+        uOutline: { value: 0.014 },
         uTap: { value: -1 },
       },
       side: THREE.BackSide,
@@ -335,8 +335,14 @@ export function createPixelStardewStyle(): ArtStyleDefinition {
     uiTheme: HARVEST_THEME,
     view: {
       fov: 36,
-      position: [0.15, 0.16, 4.05],
-      target: [0.0, 0.08, 0.0],
+      position: [0.15, 0.24, 3.95],
+      target: [0.0, 0.06, 0.0],
+      modelQuaternion: (() => {
+        const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.18)
+        const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.36)
+        const quat = pitch.multiply(yaw)
+        return [quat.x, quat.y, quat.z, quat.w] as [number, number, number, number]
+      })(),
     },
     configureRenderer: (renderer) => {
       renderer.toneMapping = THREE.NoToneMapping

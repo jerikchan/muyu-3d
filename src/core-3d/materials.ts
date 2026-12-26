@@ -115,17 +115,20 @@ function paintMaps(
 
 function rosewoodMaps(): MapSet {
   return paintMaps(512, (u, v) => {
-    const warp = fbm(u * 3.2, v * 3.2)
-    const grain = Math.sin((v * 28 + warp * 6.5) * Math.PI * 2)
-    const fine = Math.sin((v * 86 + fbm(u * 18, v * 18) * 4) * Math.PI * 2)
-    const pore = fbm(u * 42, v * 42)
-    const shade = 0.48 + grain * 0.14 + fine * 0.05 + pore * 0.06
+    // The shipped UVs run v with height, so grain follows a warped diagonal
+    // instead of locked vertical or horizontal bands.
+    const warp = fbm(u * 2.4, v * 2.1)
+    const flow = u * 0.62 + v * 0.78 + warp * 0.55
+    const grain = Math.sin((flow * 9.5 + fbm(u * 5.5, v * 4.2) * 1.8) * Math.PI * 2)
+    const fine = Math.sin((flow * 22 + fbm(u * 11, v * 9) * 2.4) * Math.PI * 2)
+    const pore = fbm(u * 28, v * 26)
+    const shade = 0.5 + grain * 0.09 + fine * 0.03 + pore * 0.05
     return {
-      r: Math.round(78 + shade * 96),
-      g: Math.round(30 + shade * 44),
-      b: Math.round(18 + shade * 26),
-      rough: 0.34 + pore * 0.16 + (1 - Math.abs(grain)) * 0.08,
-      bump: 0.46 + grain * 0.22 + fine * 0.1,
+      r: Math.round(86 + shade * 88),
+      g: Math.round(38 + shade * 40),
+      b: Math.round(22 + shade * 22),
+      rough: 0.60 + pore * 0.06 + (1 - Math.abs(grain)) * 0.03,
+      bump: 0.5 + grain * 0.08 + fine * 0.03,
     }
   })
 }
@@ -169,21 +172,22 @@ function applyMaps(material: THREE.MeshPhysicalMaterial, maps: MapSet, bumpScale
 function createRosewood(): MaterialPreset {
   const maps = rosewoodMaps()
   const body = new THREE.MeshPhysicalMaterial({
-    color: 0x9a4632,
-    roughness: 0.38,
-    metalness: 0.03,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.22,
-    envMapIntensity: 1.12,
+    color: 0x8d4a34,
+    roughness: 1,
+    metalness: 0,
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.7,
+    envMapIntensity: 0.4,
   })
-  applyMaps(body, maps, 0.018)
+  applyMaps(body, maps, 0.0045)
 
-  const cavity = body.clone()
-  cavity.color = new THREE.Color(0x2a120e)
-  cavity.roughness = 0.72
-  cavity.clearcoat = 0.08
-  cavity.envMapIntensity = 0.35
-  cavity.bumpScale = 0.008
+  const cavity = new THREE.MeshPhysicalMaterial({
+    color: 0x0a0504,
+    roughness: 0.94,
+    metalness: 0,
+    clearcoat: 0,
+    envMapIntensity: 0.06,
+  })
 
   return { id: 'rosewood', body, cavity }
 }

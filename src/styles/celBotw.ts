@@ -24,8 +24,8 @@ function paletteIndex(id: string): number {
 }
 
 function celDefaultQuaternion(): [number, number, number, number] {
-  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22)
-  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.55)
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.24)
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.38)
   const quat = pitch.multiply(yaw)
   return [quat.x, quat.y, quat.z, quat.w]
 }
@@ -56,7 +56,7 @@ export function createCelBotwStyle(): ArtStyleDefinition {
       fragmentShader: CEL_FISH_FRAGMENT,
       uniforms: {
         uMat: { value: paletteIndex(activePalette) },
-        uOutline: { value: 0.016 },
+        uOutline: { value: 0.013 },
         uTap: { value: -1 },
       },
       side: THREE.BackSide,
@@ -103,8 +103,8 @@ export function createCelBotwStyle(): ArtStyleDefinition {
     },
     view: {
       fov: 35.5,
-      position: [0.0, 0.14, 4.15],
-      target: [0.0, 0.08, 0.0],
+      position: [0.0, 0.22, 4.05],
+      target: [0.0, 0.06, 0.0],
       modelQuaternion: celDefaultQuaternion(),
     },
     configureRenderer: (renderer) => {

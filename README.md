@@ -19,9 +19,9 @@
 | `src/sdk-bridge/` | `web` / `douyin-feed` / `douyin-detail` 适配桩 |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/ui/` | 功德计数与可收起画风抽屉 |
-| `scripts/generate-muyu-glb.py` | 按赛璐璐原型 SDF 生成木鱼 GLB |
+| `scripts/generate-muyu-glb.py` | 按极简素面木鱼 SDF 生成 GLB |
 
-替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition` 与 `cavity` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。
+替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition`、`cavity` 与 `crevice` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。当前 GLB 是极简素面木鱼：圆润落地的胖轮廓、光滑敲击穹面、前方回绕音槽与两侧音孔，以及收紧的圆尾。
 
 ## 开发
 

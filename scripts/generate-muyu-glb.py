@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate a lightweight carved wooden-fish (木鱼) GLB.
+"""Generate a minimalist zen wooden-fish (木鱼) GLB.
 
-The mesh is extracted from a signed-distance field so the body, arched
-handle, sound slit, resonance holes, and hollow cavity stay closed and
-smooth. Output: public/models/muyu.glb
+The mesh is extracted from a signed-distance field: a plump grounded body,
+smooth striking dome, wrap-around sound slit, circular resonance holes, and a
+hollow inner cavity. Output: public/models/muyu.glb
 """
 
 from __future__ import annotations
@@ -20,53 +20,38 @@ from skimage.measure import marching_cubes
 ROOT = Path(__file__).resolve().parents[1]
 OUT_PATH = ROOT / "public" / "models" / "muyu.glb"
 
-GRID = 136
-BOUNDS = 1.38
-FACE_TARGET = 30000
+GRID = 228
+BOUNDS = 1.28
+FACE_TARGET = 24000
+SIZE_BUDGET_KB = 1200
+MIN_WALL = 0.18
+
+# Authored object space: Y up, +Z striking face, +X right.
+# Target silhouette ~ 2.00 wide, 1.45 tall, 1.85 deep.
+RX = 1.00
+RY = 0.78
+RZ = 0.925
+FLOOR_Y = -0.67
+MOUTH_Y = -0.16
+SLIT_HALF = 0.048
+SLIT_DEPTH = 0.27
+SLIT_MID = 0.76
+SLIT_ARC = math.radians(28.0)
+HOLE_RADIUS = 0.090
+HOLE_HALF = 0.26
+HOLE_SURFACE = 0.955
+INNER_RADII = np.array([0.66, 0.40, 0.58], dtype=np.float64)
+INNER_OFFSET = np.array([0.0, -0.04, -0.02], dtype=np.float64)
 
 
 def length(v: np.ndarray) -> np.ndarray:
     return np.sqrt(np.sum(v * v, axis=-1))
 
 
-def sd_sphere(p: np.ndarray, r: float) -> np.ndarray:
-    return length(p) - r
-
-
 def sd_ellipsoid(p: np.ndarray, r: np.ndarray) -> np.ndarray:
     k0 = length(p / r)
     k1 = length(p / (r * r))
     return k0 * (k0 - 1.0) / np.maximum(k1, 1e-8)
-
-
-def sd_torus(p: np.ndarray, major: float, minor: float) -> np.ndarray:
-    q = np.stack([np.sqrt(p[..., 0] ** 2 + p[..., 1] ** 2) - major, p[..., 2]], axis=-1)
-    return length(q) - minor
-
-
-def sd_capsule(p: np.ndarray, a: np.ndarray, b: np.ndarray, r: float) -> np.ndarray:
-    pa = p - a
-    ba = b - a
-    h = np.clip(np.sum(pa * ba, axis=-1) / np.dot(ba, ba), 0.0, 1.0)
-    return length(pa - ba * h[..., None]) - r
-
-
-def sd_round_box(p: np.ndarray, b: np.ndarray, r: float) -> np.ndarray:
-    q = np.abs(p) - b
-    return length(np.maximum(q, 0.0)) + np.minimum(np.max(q, axis=-1), 0.0) - r
-
-
-def sd_cylinder_z(p: np.ndarray, r: float, half_h: float) -> np.ndarray:
-    d = np.stack([np.sqrt(p[..., 0] ** 2 + p[..., 1] ** 2) - r, np.abs(p[..., 2]) - half_h], axis=-1)
-    return np.minimum(np.max(d, axis=-1), 0.0) + length(np.maximum(d, 0.0))
-
-
-def op_union(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    return np.minimum(a, b)
-
-
-def op_subtract(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    return np.maximum(a, -b)
 
 
 def op_smooth_union(a: np.ndarray, b: np.ndarray, k: float) -> np.ndarray:
@@ -79,64 +64,152 @@ def op_smooth_subtract(a: np.ndarray, b: np.ndarray, k: float) -> np.ndarray:
     return a * (1.0 - h) + (-b) * h + k * h * (1.0 - h)
 
 
+def op_smooth_intersect(a: np.ndarray, b: np.ndarray, k: float) -> np.ndarray:
+    h = np.clip(0.5 - 0.5 * (b - a) / k, 0.0, 1.0)
+    return b * (1.0 - h) + a * h + k * h * (1.0 - h)
+
+
 def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
-    t = np.clip((x - edge0) / (edge1 - edge0), 0.0, 1.0)
+    t = np.clip((x - edge0) / (edge1 - edge0 + 1e-12), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 
 def sd_body(p: np.ndarray) -> np.ndarray:
-    """Approved cel-prototype body: plump ellipsoid, slightly fuller on top."""
+    """Plump grounded body with a smooth dome and a compact tapered tail."""
+    x = p[..., 0]
     y = p[..., 1]
-    yy = np.where(y < 0.0, y * 0.97, y * 1.02)
-    q = np.stack([p[..., 0], yy + 0.02, p[..., 2]], axis=-1)
-    return sd_ellipsoid(q, np.array([1.0, 0.84, 0.93]))
+    z = p[..., 2]
+
+    rear = smoothstep(0.12, -0.88, z)
+    front = smoothstep(-0.08, 0.70, z)
+    taper_x = 1.0 - 0.10 * rear
+    taper_y = 1.0 - 0.05 * rear
+    dome = 1.0 + 0.02 * front * smoothstep(-0.10, 0.40, y)
+
+    qx = x / taper_x
+    qy = (y + 0.015) / (taper_y * dome)
+    qz = z * (1.0 - 0.02 * front)
+    body = sd_ellipsoid(np.stack([qx, qy, qz], axis=-1), np.array([RX, RY, RZ]))
+
+    floor = FLOOR_Y - y
+    return op_smooth_intersect(body, floor, 0.078)
 
 
-def sd_mouth_2d(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    hx = 0.4
-    radius = 0.072
-    mouth_y = -0.17
-    qx = np.maximum(np.abs(x) - hx, 0.0)
-    slot = np.hypot(qx, y - mouth_y) - radius
-    hole_l = np.hypot(x + 0.47, y - mouth_y) - 0.135
-    hole_r = np.hypot(x - 0.47, y - mouth_y) - 0.135
-    return op_smooth_union(op_smooth_union(slot, hole_l, 0.05), hole_r, 0.05)
+def sd_inner_cavity(p: np.ndarray) -> np.ndarray:
+    q = p - INNER_OFFSET
+    return sd_ellipsoid(q, INNER_RADII)
 
 
-def sd_cavity(p: np.ndarray) -> np.ndarray:
-    """Front sound slit and resonance holes, carved into the shell."""
-    mouth = sd_mouth_2d(p[..., 0], p[..., 1])
-    depth = 0.1 - p[..., 2]
-    outside = np.hypot(np.maximum(mouth, 0.0), np.maximum(depth, 0.0))
-    inside = np.minimum(np.maximum(mouth, depth), 0.0)
+def hole_frames() -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
+    ang = SLIT_ARC
+    left_axis = np.array([-math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+    right_axis = np.array([math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+    left = np.array(
+        [-math.sin(ang) * HOLE_SURFACE, MOUTH_Y, math.cos(ang) * HOLE_SURFACE],
+        dtype=np.float64,
+    )
+    right = np.array(
+        [math.sin(ang) * HOLE_SURFACE, MOUTH_Y, math.cos(ang) * HOLE_SURFACE],
+        dtype=np.float64,
+    )
+    return (left, left_axis), (right, right_axis)
+
+
+def sd_finite_cylinder(
+    p: np.ndarray,
+    center: np.ndarray,
+    axis: np.ndarray,
+    radius: float,
+    half_len: float,
+) -> np.ndarray:
+    rel = p - center
+    axial = np.sum(rel * axis, axis=-1)
+    radial = length(rel - axis * axial[..., None])
+    d_rad = radial - radius
+    d_ax = np.abs(axial) - half_len
+    outside = np.sqrt(np.maximum(d_rad, 0.0) ** 2 + np.maximum(d_ax, 0.0) ** 2)
+    inside = np.minimum(np.maximum(d_rad, d_ax), 0.0)
     return outside + inside
 
 
-def sd_handle(p: np.ndarray) -> np.ndarray:
-    cy = 0.6
-    cz = -0.04
-    rad = np.hypot((p[..., 1] - cy) * 0.92, p[..., 2] - cz)
-    dist = np.hypot(rad - 0.5, p[..., 0]) - 0.088
-    return np.maximum(dist, cy - 0.1 - p[..., 1])
+def sd_wrap_slit(p: np.ndarray) -> np.ndarray:
+    """Deep wrap-around mouth slot. Smooth everywhere; ends overlap the side holes."""
+    x = p[..., 0]
+    y = p[..., 1]
+    z = p[..., 2]
+    radial = np.sqrt(x * x + z * z)
+    ang = np.arctan2(x, z)
+    qy = (y - MOUTH_Y) / SLIT_HALF
+    qr = (radial - SLIT_MID) / SLIT_DEPTH
+    section = (np.sqrt(qy * qy + qr * qr) - 1.0) * min(SLIT_HALF, SLIT_DEPTH)
+    ang_out = (np.abs(ang) - SLIT_ARC) * np.maximum(radial, 0.36)
+    slit = op_smooth_intersect(section, ang_out, 0.028)
+    slit = op_smooth_intersect(slit, 0.03 - z, 0.050)
+    return slit
 
 
-def relief(p: np.ndarray) -> np.ndarray:
-    side = smoothstep(0.55, 0.86, np.abs(p[..., 0]))
-    vert = smoothstep(-0.66, -0.42, p[..., 1]) * (1.0 - smoothstep(0.3, 0.58, p[..., 1]))
-    rr = np.hypot(p[..., 2] * 0.95, p[..., 1] - 0.62)
-    groove = np.power(0.5 + 0.5 * np.sin(rr * 30.0), 4.0)
-    front_fade = 1.0 - smoothstep(0.45, 0.8, p[..., 2]) * smoothstep(-0.05, -0.3, p[..., 1])
-    return -0.006 * groove * side * vert * front_fade
+def sd_resonance_holes(p: np.ndarray) -> np.ndarray:
+    (left, left_axis), (right, right_axis) = hole_frames()
+    hole_l = sd_finite_cylinder(p, left, left_axis, HOLE_RADIUS, HOLE_HALF)
+    hole_r = sd_finite_cylinder(p, right, right_axis, HOLE_RADIUS, HOLE_HALF)
+    return op_smooth_union(hole_l, hole_r, 0.02)
 
 
-def body_sdf(p: np.ndarray) -> np.ndarray:
-    """Outer wooden fish in the approved cel object space, without the mouth carve."""
-    body = sd_body(p) + relief(p)
-    return op_smooth_union(body, sd_handle(p), 0.06)
+def sd_mouth(p: np.ndarray) -> np.ndarray:
+    """One continuous opening: wrap slit smoothly joined to both circular holes."""
+    return op_smooth_union(sd_wrap_slit(p), sd_resonance_holes(p), 0.042)
 
 
 def carved_sdf(p: np.ndarray) -> np.ndarray:
-    return np.maximum(body_sdf(p), -sd_cavity(p))
+    body = sd_body(p)
+    carved = op_smooth_subtract(body, sd_inner_cavity(p), 0.014)
+    carved = op_smooth_subtract(carved, sd_mouth(p), 0.022)
+    return carved
+
+
+def assert_wall_thickness() -> None:
+    """Require a solid shell outside the intentional mouth openings."""
+    ys = np.linspace(-0.48, 0.50, 17)
+    angs = np.linspace(0.0, 2.0 * math.pi, 36, endpoint=False)
+    radii = np.linspace(1.30, 0.10, 90)
+    min_thickness = 1e9
+    checked = 0
+    for y in ys:
+        for ang in angs:
+            direction = np.array([math.sin(ang), 0.0, math.cos(ang)], dtype=np.float64)
+            pts = np.stack(
+                [direction[0] * radii, np.full_like(radii, y), direction[2] * radii],
+                axis=-1,
+            )
+            carved = carved_sdf(pts)
+            body = sd_body(pts)
+            mouth = sd_mouth(pts)
+            outer_idx = None
+            for i in range(1, len(radii)):
+                if carved[i - 1] > 0.0 and carved[i] <= 0.0:
+                    outer_idx = i
+                    break
+            if outer_idx is None:
+                continue
+            if mouth[outer_idx] < 0.03:
+                continue
+            if body[outer_idx] > 0.02:
+                continue
+            inner_idx = None
+            for i in range(outer_idx + 1, len(radii)):
+                if carved[i] > 0.0:
+                    inner_idx = i
+                    break
+            if inner_idx is None:
+                continue
+            thickness = float(radii[outer_idx] - radii[inner_idx])
+            min_thickness = min(min_thickness, thickness)
+            checked += 1
+    print(f"Wall samples {checked}, min thickness {min_thickness:.3f}")
+    if checked < 40 or min_thickness < MIN_WALL:
+        raise SystemExit(
+            f"Shell wall thickness {min_thickness:.3f} is below the {MIN_WALL:.2f} minimum"
+        )
 
 
 def sample_volume() -> tuple[np.ndarray, np.ndarray]:
@@ -148,28 +221,27 @@ def sample_volume() -> tuple[np.ndarray, np.ndarray]:
     return volume, np.array([spacing, spacing, spacing], dtype=np.float32)
 
 
-def build_adjacency(n_verts: int, faces: np.ndarray) -> list[np.ndarray]:
-    neighbors: list[set[int]] = [set() for _ in range(n_verts)]
-    for a, b, c in faces:
-        neighbors[a].update((b, c))
-        neighbors[b].update((a, c))
-        neighbors[c].update((a, b))
-    return [np.fromiter(n, dtype=np.int32) for n in neighbors]
-
-
-def taubin_smooth(verts: np.ndarray, faces: np.ndarray, iterations: int = 10) -> np.ndarray:
-    adj = build_adjacency(len(verts), faces)
-    out = verts.copy()
-    lam, mu = 0.48, -0.50
+def taubin_smooth(verts: np.ndarray, faces: np.ndarray, iterations: int = 2) -> np.ndarray:
+    edges = np.concatenate(
+        [faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]],
+        axis=0,
+    )
+    edges = np.sort(edges, axis=1)
+    edges = np.unique(edges, axis=0)
+    i, j = edges[:, 0], edges[:, 1]
+    deg = np.zeros(len(verts), dtype=np.float64)
+    np.add.at(deg, i, 1.0)
+    np.add.at(deg, j, 1.0)
+    deg = np.maximum(deg, 1.0)[:, None]
+    out = verts.astype(np.float64)
+    lam, mu = 0.42, -0.44
     for _ in range(iterations):
         for coeff in (lam, mu):
-            nxt = out.copy()
-            for i, nbrs in enumerate(adj):
-                if len(nbrs) == 0:
-                    continue
-                nxt[i] = out[i] + coeff * (out[nbrs].mean(axis=0) - out[i])
-            out = nxt
-    return out
+            acc = np.zeros_like(out)
+            np.add.at(acc, i, out[j])
+            np.add.at(acc, j, out[i])
+            out = out + coeff * (acc / deg - out)
+    return out.astype(np.float32)
 
 
 def face_normals(verts: np.ndarray, faces: np.ndarray) -> np.ndarray:
@@ -183,7 +255,6 @@ def face_normals(verts: np.ndarray, faces: np.ndarray) -> np.ndarray:
 
 def vertex_normals(verts: np.ndarray, faces: np.ndarray) -> np.ndarray:
     fn = face_normals(verts, faces)
-    # Area-weighted accumulation.
     a = verts[faces[:, 0]]
     b = verts[faces[:, 1]]
     c = verts[faces[:, 2]]
@@ -194,7 +265,7 @@ def vertex_normals(verts: np.ndarray, faces: np.ndarray) -> np.ndarray:
     np.add.at(normals, faces[:, 1], weighted)
     np.add.at(normals, faces[:, 2], weighted)
     lens = np.linalg.norm(normals, axis=1, keepdims=True)
-    return normals / np.maximum(lens, 1e-10)
+    return (normals / np.maximum(lens, 1e-10)).astype(np.float32)
 
 
 def spherical_uvs(verts: np.ndarray) -> np.ndarray:
@@ -207,9 +278,24 @@ def spherical_uvs(verts: np.ndarray) -> np.ndarray:
 
 def classify_faces(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     centroids = verts[faces].mean(axis=1)
-    # Faces on the carved mouth walls sit inside the slit volume.
-    interior = sd_cavity(centroids) < 0.002
+    recessed = sd_body(centroids) < -0.016
+    interior = (sd_inner_cavity(centroids) < 0.022) | (recessed & (sd_mouth(centroids) < 0.014))
     return faces[~interior], faces[interior]
+
+
+def assert_closed_mesh(verts: np.ndarray, faces: np.ndarray, label: str) -> None:
+    edges = np.concatenate(
+        [faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]],
+        axis=0,
+    )
+    edges = np.sort(edges, axis=1)
+    keys = edges[:, 0].astype(np.int64) * (len(verts) + 1) + edges[:, 1]
+    _, counts = np.unique(keys, return_counts=True)
+    boundary = int(np.sum(counts == 1))
+    nonmanifold = int(np.sum(counts > 2))
+    print(f"{label} mesh boundary edges {boundary}, nonmanifold {nonmanifold}")
+    if boundary or nonmanifold:
+        raise SystemExit(f"{label} mesh is not watertight")
 
 
 def compact_mesh(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -223,7 +309,6 @@ def simplify_mesh(
     verts: np.ndarray,
     faces: np.ndarray,
     target_faces: int,
-    preserve_border: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     if len(faces) <= target_faces:
         return verts, faces
@@ -231,39 +316,27 @@ def simplify_mesh(
         verts.astype(np.float32),
         faces.astype(np.int32),
         target_count=target_faces,
-        agg=3.0,
-        preserve_border=preserve_border,
+        agg=2.4,
+        preserve_border=False,
     )
     return simple_verts.astype(np.float32), simple_faces.astype(np.int32)
 
 
-def preserve_mouth_detail(
+def weld_mesh(
     verts: np.ndarray,
     faces: np.ndarray,
-    target_faces: int,
+    decimals: int = 5,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Keep the carved slit dense, and simplify only the smoother outer shell."""
-    centroids = verts[faces].mean(axis=1)
-    mouth = sd_mouth_2d(centroids[:, 0], centroids[:, 1])
-    detail = (mouth < 0.16) & (centroids[:, 2] > -0.02)
-    detail_faces = faces[detail]
-    rest_faces = faces[~detail]
-    print(f"Mouth detail faces {len(detail_faces)}, shell faces {len(rest_faces)}")
-
-    rest_budget = max(target_faces - len(detail_faces), 4000)
-    rest_verts, rest_faces = compact_mesh(verts, rest_faces)
-    rest_verts, rest_faces = simplify_mesh(
-        rest_verts,
-        rest_faces,
-        rest_budget,
-        preserve_border=True,
+    keys = np.round(verts.astype(np.float64), decimals)
+    _, unique_idx, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+    welded = verts[unique_idx]
+    remapped = inverse[faces]
+    valid = (
+        (remapped[:, 0] != remapped[:, 1])
+        & (remapped[:, 1] != remapped[:, 2])
+        & (remapped[:, 0] != remapped[:, 2])
     )
-
-    detail_verts, detail_faces = compact_mesh(verts, detail_faces)
-    offset = len(detail_verts)
-    merged_verts = np.concatenate([detail_verts, rest_verts], axis=0)
-    merged_faces = np.concatenate([detail_faces, rest_faces + offset], axis=0)
-    return merged_verts, merged_faces
+    return welded.astype(np.float32), remapped[valid].astype(np.int32)
 
 
 def pad4(data: bytes, pad_byte: bytes) -> bytes:
@@ -298,7 +371,13 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
         offset += len(padded)
         return len(buffer_views) - 1
 
-    def add_accessor(view: int, component: int, count: int, type_name: str, arr: np.ndarray | None = None) -> int:
+    def add_accessor(
+        view: int,
+        component: int,
+        count: int,
+        type_name: str,
+        arr: np.ndarray | None = None,
+    ) -> int:
         acc: dict = {
             "bufferView": view,
             "componentType": component,
@@ -314,6 +393,7 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
 
     for mesh in meshes:
         positions = mesh["positions"].astype(np.float32)
+        normals = mesh["normals"].astype(np.float32)
         uvs = mesh["uvs"].astype(np.float32)
         indices = mesh["indices"].astype(np.uint32)
         if positions.shape[0] > 65535:
@@ -324,10 +404,12 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
             index_comp = 5123
 
         pos_view = add_view(positions.tobytes(), 34962)
+        nrm_view = add_view(normals.tobytes(), 34962)
         uv_view = add_view(uvs.tobytes(), 34962)
         idx_view = add_view(index_bytes, 34963)
 
         pos_acc = add_accessor(pos_view, 5126, len(positions), "VEC3", positions)
+        nrm_acc = add_accessor(nrm_view, 5126, len(normals), "VEC3")
         uv_acc = add_accessor(uv_view, 5126, len(uvs), "VEC2")
         idx_acc = add_accessor(idx_view, index_comp, int(indices.size), "SCALAR")
 
@@ -338,6 +420,7 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
                     {
                         "attributes": {
                             "POSITION": pos_acc,
+                            "NORMAL": nrm_acc,
                             "TEXCOORD_0": uv_acc,
                         },
                         "indices": idx_acc,
@@ -370,6 +453,7 @@ def write_glb(path: Path, meshes: list[dict]) -> None:
 
 def main() -> None:
     print(f"Sampling SDF grid {GRID}^3 ...")
+    assert_wall_thickness()
     volume, spacing = sample_volume()
     verts, faces, _normals, _values = marching_cubes(
         volume,
@@ -378,32 +462,38 @@ def main() -> None:
         gradient_direction="ascent",
         allow_degenerate=False,
     )
-    # marching_cubes returns coordinates in index*spacing; shift back to world.
     verts = verts.astype(np.float32) - BOUNDS
     faces = faces.astype(np.int32)
-    # skimage winding is opposite glTF's counter-clockwise front faces for this SDF.
     faces = faces[:, ::-1]
     print(f"Extracted {len(verts)} verts, {len(faces)} faces")
+    assert_closed_mesh(verts, faces, "raw")
 
-    verts = taubin_smooth(verts, faces, iterations=6)
-    verts, faces = preserve_mouth_detail(verts, faces, FACE_TARGET)
+    verts = taubin_smooth(verts, faces, iterations=1)
+    verts, faces = simplify_mesh(verts, faces, FACE_TARGET)
+    verts, faces = weld_mesh(verts, faces)
     print(f"Simplified to {len(verts)} verts, {len(faces)} faces")
+    assert_closed_mesh(verts, faces, "simplified")
+
+    mins = verts.min(axis=0)
+    maxs = verts.max(axis=0)
+    size = maxs - mins
+    print(f"Bounds {mins} .. {maxs} size {size}")
 
     body_faces, cavity_faces = classify_faces(verts, faces)
     print(f"Body faces {len(body_faces)}, cavity faces {len(cavity_faces)}")
 
-    # Keep vertices in the approved cel object space so shaders can use local positions.
     meshes = []
     for name, part_faces in (("MuyuBody", body_faces), ("MuyuCavity", cavity_faces)):
         if len(part_faces) == 0:
             continue
         part_verts, part_idx = compact_mesh(verts, part_faces)
-        part_verts = part_verts.copy()
+        normals = vertex_normals(part_verts, part_idx)
         uvs = spherical_uvs(part_verts)
         meshes.append(
             {
                 "name": name,
                 "positions": part_verts,
+                "normals": normals,
                 "uvs": uvs,
                 "indices": part_idx.astype(np.uint32),
             }
@@ -413,8 +503,10 @@ def main() -> None:
     write_glb(OUT_PATH, meshes)
     size_kb = OUT_PATH.stat().st_size / 1024
     print(f"Wrote {OUT_PATH} ({size_kb:.1f} KB)")
-    if size_kb > 500:
-        raise SystemExit(f"GLB is {size_kb:.1f} KB, over the 500 KB budget")
+    if size_kb > SIZE_BUDGET_KB:
+        raise SystemExit(f"GLB is {size_kb:.1f} KB, over the {SIZE_BUDGET_KB} KB budget")
+    if not (15000 <= len(faces) <= 30000):
+        raise SystemExit(f"Triangle count {len(faces)} is outside the 15k-30k range")
 
 
 if __name__ == "__main__":
