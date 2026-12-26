@@ -1,11 +1,15 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { prepareCelAttributes } from '../styles/celAttributes'
 
-export async function loadMuyuModel(url: string): Promise<THREE.Group> {
-  const loader = new GLTFLoader()
-  const gltf = await loader.loadAsync(url)
-  const root = gltf.scene
+function parseGltf(loader: GLTFLoader, data: ArrayBuffer): Promise<GLTF> {
+  return new Promise((resolve, reject) => {
+    loader.parse(data, '', resolve, reject)
+  })
+}
+
+function finishModel(root: THREE.Group): THREE.Group {
   root.name = 'MuyuRoot'
 
   root.traverse((obj) => {
@@ -31,4 +35,11 @@ export async function loadMuyuModel(url: string): Promise<THREE.Group> {
 
   prepareCelAttributes(root)
   return root
+}
+
+export async function loadMuyuModel(source: string | ArrayBuffer): Promise<THREE.Group> {
+  const loader = new GLTFLoader()
+  const gltf =
+    typeof source === 'string' ? await loader.loadAsync(source) : await parseGltf(loader, source)
+  return finishModel(gltf.scene)
 }

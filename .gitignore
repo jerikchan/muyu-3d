@@ -12,6 +12,10 @@ dist
 dist-ssr
 dist-taptap
 dist-douyin
+dist-xhs
+dist-bilibili-toy
+dist-taptap-cn
+release
 *.local
 __pycache__/
 *.pyc

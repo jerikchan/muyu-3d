@@ -79,7 +79,7 @@ async function readStorage(key: string): Promise<string | null> {
   try {
     return await store.get(key)
   } catch {
-    return safeLocalGet(key)
+    return store === localStore ? safeLocalGet(key) : null
   }
 }
 
@@ -88,7 +88,9 @@ function writeStorage(key: string, value: string): void {
     return
   }
   void store.set(key, value).catch(() => {
-    safeLocalSet(key, value)
+    if (store === localStore) {
+      safeLocalSet(key, value)
+    }
   })
 }
 
@@ -137,7 +139,9 @@ export async function loadLocalePreference(): Promise<LocaleId | null> {
 
 export function saveLocalePreference(locale: LocaleId): void {
   void store.set(LOCALE_KEY, locale).catch(() => {
-    safeLocalSet(LOCALE_KEY, locale)
+    if (store === localStore) {
+      safeLocalSet(LOCALE_KEY, locale)
+    }
   })
 }
 
