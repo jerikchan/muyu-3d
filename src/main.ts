@@ -76,6 +76,10 @@ async function boot(): Promise<void> {
     overlay.openDrawer()
   }
 
+  if (params.get('immersive') === '1') {
+    overlay.enterImmersive()
+  }
+
   const debugWindow = window as Window & {
     __muyuApp?: MuyuApp
     __muyuOverlay?: typeof overlay

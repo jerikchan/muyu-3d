@@ -41,6 +41,8 @@ export interface OverlayApi {
   syncAutoTap: (enabled: boolean) => void
   openDrawer: () => void
   closeDrawer: () => void
+  enterImmersive: () => void
+  exitImmersive: () => void
   getBlessing: () => string
 }
 
@@ -53,6 +55,9 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const blessingLayer = document.querySelector<HTMLElement>('#blessing-layer')
   const autoBtn = document.querySelector<HTMLButtonElement>('#btn-autorotate')
   const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
+  const immersiveBtn = document.querySelector<HTMLButtonElement>('#btn-immersive')
+  const immersiveDrawerBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-drawer')
+  const immersiveRestoreBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-restore')
   const loader = document.querySelector<HTMLElement>('#loader')
   const pill = document.querySelector<HTMLButtonElement>('#style-pill')
   const pillSwatch = document.querySelector<HTMLElement>('#pill-swatch')
@@ -79,6 +84,9 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     !blessingLayer ||
     !autoBtn ||
     !resetBtn ||
+    !immersiveBtn ||
+    !immersiveDrawerBtn ||
+    !immersiveRestoreBtn ||
     !loader ||
     !pill ||
     !pillSwatch ||
@@ -104,6 +112,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   let autoRotate = false
   let drawerOpen = false
+  let immersive = false
   let dragStartY = 0
   let dragDelta = 0
   let meritValue = 0
@@ -144,7 +153,21 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
   }
 
+  const setImmersive = (enabled: boolean) => {
+    if (enabled && drawerOpen) {
+      setDrawerOpen(false)
+    }
+    immersive = enabled
+    document.body.classList.toggle('is-immersive', enabled)
+    immersiveBtn.setAttribute('aria-pressed', String(enabled))
+    immersiveRestoreBtn.setAttribute('aria-hidden', String(!enabled))
+    immersiveRestoreBtn.tabIndex = enabled ? 0 : -1
+  }
+
   const setDrawerOpen = (open: boolean) => {
+    if (open && immersive) {
+      setImmersive(false)
+    }
     drawerOpen = open
     pill.setAttribute('aria-expanded', String(open))
     drawer.hidden = false
@@ -381,8 +404,15 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   closeBtn.addEventListener('click', () => setDrawerOpen(false))
   backdrop.addEventListener('click', () => setDrawerOpen(false))
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawerOpen) {
+    if (event.key !== 'Escape') {
+      return
+    }
+    if (drawerOpen) {
       setDrawerOpen(false)
+      return
+    }
+    if (immersive) {
+      setImmersive(false)
     }
   })
 
@@ -420,6 +450,16 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   resetBtn.addEventListener('click', () => {
     handlers.onReset()
+  })
+
+  immersiveBtn.addEventListener('click', () => {
+    setImmersive(true)
+  })
+  immersiveDrawerBtn.addEventListener('click', () => {
+    setImmersive(true)
+  })
+  immersiveRestoreBtn.addEventListener('click', () => {
+    setImmersive(false)
   })
 
   const syncStyle = (styleId: string, subPaletteId: string) => {
@@ -498,6 +538,8 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     },
     openDrawer: () => setDrawerOpen(true),
     closeDrawer: () => setDrawerOpen(false),
+    enterImmersive: () => setImmersive(true),
+    exitImmersive: () => setImmersive(false),
     getBlessing: () => blessingText,
   }
 }
