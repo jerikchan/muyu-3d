@@ -1,4 +1,5 @@
 import './style.css'
+import { loadMerit, readMeritOverride } from './game'
 import { createMuyuApp, isMalletId, type MuyuApp } from './muyu'
 import { createPlatformAdapter } from './sdk-bridge'
 import { bindOverlay } from './ui/overlay'
@@ -12,6 +13,10 @@ async function boot(): Promise<void> {
   const adapter = createPlatformAdapter()
   await adapter.ready()
 
+  const params = new URLSearchParams(window.location.search)
+  const meritOverride = readMeritOverride(window.location.search)
+  const initialMerit = meritOverride ?? loadMerit()
+
   let app: MuyuApp | null = null
   const overlay = bindOverlay({
     onAutoRotate: (enabled) => app?.setAutoRotate(enabled),
@@ -24,6 +29,8 @@ async function boot(): Promise<void> {
         app?.previewStrike()
       }
     },
+    onAutoTap: (enabled) => app?.setAutoTap(enabled) ?? false,
+    onAutoTapSpeed: (id) => app?.setAutoTapSpeed(id),
     onDrawerChange: (open) => app?.setDrawerOpen(open),
   })
 
@@ -32,12 +39,15 @@ async function boot(): Promise<void> {
     canvas,
     modelUrl,
     adapter,
+    initialMerit,
+    persistMerit: meritOverride === null,
     onMerit: (count) => overlay.setMerit(count),
+    onImpact: (feedback) => overlay.spawnBlessing(feedback.x, feedback.y),
+    onAutoTapChange: (enabled) => overlay.syncAutoTap(enabled),
     onStyleChange: (styleId, subPaletteId) => overlay.syncStyle(styleId, subPaletteId),
     onMalletChange: (malletId) => overlay.syncMallet(malletId),
   })
 
-  const params = new URLSearchParams(window.location.search)
   const styleParam = params.get('style')
   const paletteParam = params.get('palette')
   const malletParam = params.get('mallet')
@@ -53,6 +63,8 @@ async function boot(): Promise<void> {
 
   overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
   overlay.syncMallet(app.getMalletId())
+  overlay.setMerit(app.getMerit(), { silent: true })
+  overlay.syncAutoTap(app.isAutoTapEnabled())
   overlay.hideLoader()
 
   const holdParam = params.get('holdStrike')

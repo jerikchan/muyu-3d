@@ -19,7 +19,8 @@
 | `src/sdk-bridge/` | `web` / `douyin-feed` / `douyin-detail` 适配桩 |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
-| `src/ui/` | 功德计数与可收起画风抽屉 |
+| `src/game/` | 功德存档、祈福文案与连敲挂机 |
+| `src/ui/` | 功德计数、漂浮祈福与可收起画风抽屉 |
 | `scripts/generate-muyu-glb.py` | 按极简素面木鱼 SDF 生成 GLB |
 
 替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition`、`cavity` 与 `crevice` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。当前 GLB 是极简素面木鱼：圆润落地的胖轮廓、光滑敲击穹面、前方回绕音槽与两侧音孔，以及收紧的圆尾。
@@ -33,7 +34,7 @@ npm run generate:model
 npm run dev
 ```
 
-可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。`merit=100` 仅在显式传入时覆盖当前功德，便于核对连敲挂机的锁定与解锁状态，不会改写本地存档。
 
 ## 画风插件
 
@@ -146,7 +147,7 @@ const REGISTERED = [
 
 ## 界面
 
-默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
+默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是祈福文案（预设短语与自定义输入，最多 16 字，清空后回到「功德 +1」）和连敲挂机，随后是可扩展的风格卡片、当前风格配色，以及木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。每次敲击会在木鱼上方漂浮当前祈福文案，颜色与描边跟随画风。功德写入 `localStorage`；功德超过 99 后解锁连敲挂机，可在抽屉或功德旁的快捷开关里开启，并选择舒缓、禅意、极速三种节奏。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
 
 ## 平台桩
 
