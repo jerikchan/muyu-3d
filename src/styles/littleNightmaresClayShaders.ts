@@ -66,8 +66,8 @@ void main(){
   vec3 signal = vec3(0.365, 0.549, 0.612);
   vec3 plaster = vec3(0.165, 0.251, 0.290);
   vec3 attic = vec3(0.059, 0.090, 0.106);
-  vec3 lit = mix(signal, yellow, 0.22);
-  vec3 shd = plaster;
+  vec3 lit = mix(signal, yellow, 0.55);
+  vec3 shd = mix(plaster, attic, 0.25);
   if(uMat == 1){ lit = mix(signal, vec3(0.7, 0.78, 0.74), 0.35); }
   else if(uMat == 2){ lit = mix(yellow, vec3(0.7, 0.5, 0.28), 0.25); shd = vec3(0.16, 0.12, 0.1); }
   if(uOutline > 0.0){
@@ -85,7 +85,8 @@ void main(){
   float fres = 1.0 - max(dot(N, V), 0.0);
   col = mix(col, signal, smoothstep(0.5, 0.85, fres)*0.18);
   vec3 spot = normalize(vec3(0.0, 1.0, 0.15));
-  col += yellow * pow(max(dot(N, spot), 0.0), 2.4) * 0.22;
+  col += yellow * pow(max(dot(N, spot), 0.0), 2.2) * 0.42;
+  col = mix(col, yellow, 0.18);
   float mask = runeMask(p, vC);
   float glow = uTap >= 0.0 ? exp(-uTap*3.0) : 0.0;
   col = mix(col, yellow, mask * (0.78 + 0.22*glow));

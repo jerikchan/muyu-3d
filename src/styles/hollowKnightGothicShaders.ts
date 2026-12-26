@@ -113,7 +113,7 @@ void main(){
   float wrap = clamp(ndl*0.42 + 0.5, 0.0, 1.0);
   vec3 col = mix(shd, lit, wrap);
   float etch = noise3(p*28.0);
-  col = mix(col, ink, smoothstep(0.62, 0.82, etch)*0.18);
+  col = mix(col, ink, smoothstep(0.68, 0.88, etch)*0.10);
   float fres = 1.0 - max(dot(N, V), 0.0);
   col = mix(col, ivory, smoothstep(0.42, 0.78, fres)*0.55);
   vec3 R = normalize(vec3(0.55, 0.2, -0.78));

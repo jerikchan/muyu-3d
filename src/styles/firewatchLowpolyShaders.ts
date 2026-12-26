@@ -65,9 +65,7 @@ uniform float uTime;
 ${PROC_NOISE}
 ${PROC_RUNE}
 void main(){
-  vec3 V = normalize(cameraPosition - vW);
-  vec3 faceN = normalize(cross(dFdx(vW), dFdy(vW)));
-  if(dot(faceN, V) < 0.0) faceN = -faceN;
+  vec3 faceN = normalize(vN);
   vec3 gold = vec3(0.961, 0.659, 0.239);
   vec3 fire = vec3(0.875, 0.345, 0.192);
   vec3 plum = vec3(0.431, 0.169, 0.259);

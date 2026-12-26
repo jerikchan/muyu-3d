@@ -1,30 +1,5 @@
 import { PROC_NOISE, PROC_RUNE } from './procCommon'
 
-export const MINECRAFT_FISH_VERTEX = /* glsl */ `
-attribute vec3 celPosition;
-attribute float cavity;
-attribute float crevice;
-uniform float uOutline;
-varying vec3 vP;
-varying vec3 vN;
-varying float vC;
-varying float vK;
-varying vec3 vW;
-void main(){
-  vP = celPosition;
-  vC = cavity;
-  vK = crevice;
-  vec3 n = normalize(normal);
-  float grid = 18.0;
-  vec3 vp = floor(position * grid + 0.5) / grid;
-  vec3 sp = vp + n * uOutline * 0.35;
-  vec4 w = modelMatrix * vec4(sp, 1.0);
-  vW = w.xyz;
-  vN = mat3(modelMatrix) * n;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}
-`
-
 export const MINECRAFT_BG_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
@@ -110,9 +85,7 @@ uniform float uTime;
 ${PROC_NOISE}
 ${PROC_RUNE}
 void main(){
-  vec3 V = normalize(cameraPosition - vW);
-  vec3 faceN = normalize(cross(dFdx(vW), dFdy(vW)));
-  if(dot(faceN, V) < 0.0) faceN = -faceN;
+  vec3 faceN = normalize(vN);
   vec3 p = vP;
   vec3 grass = vec3(0.365, 0.608, 0.227);
   vec3 dirt = vec3(0.545, 0.353, 0.169);
@@ -129,22 +102,25 @@ void main(){
     gl_FragColor = vec4(ink, 1.0);
     return;
   }
-  vec2 tuv = abs(faceN.y) > 0.65 ? p.xz : (abs(faceN.x) > 0.55 ? p.zy : p.xy);
-  vec2 pix = floor(fract(tuv * 6.0) * 16.0);
-  float n = hash(pix + floor(tuv * 6.0)*17.0);
+  vec2 tuv = abs(faceN.y) > 0.55 ? p.xz : (abs(faceN.x) > 0.5 ? p.zy : p.xy);
+  vec2 cell = floor(tuv * 7.0);
+  vec2 pix = floor(fract(tuv * 7.0) * 16.0);
+  float n = hash(pix + cell * 17.0);
   vec3 base = oak;
-  if(faceN.y > 0.55){
-    base = mix(grass, grass*1.15, step(0.5, n));
-  } else if(faceN.y < -0.45){
-    base = mix(dirt, dirt*0.75, step(0.45, n));
+  if(faceN.y > 0.42){
+    base = mix(grass, grass * 1.18, step(0.5, n));
+    base = mix(base, dirt, step(0.86, n) * 0.45);
+  } else if(faceN.y < -0.35){
+    base = mix(dirt, dirt * 0.72, step(0.45, n));
   } else {
-    float plank = step(0.5, fract(pix.y / 4.0));
-    base = mix(oak, oak*0.82, plank);
-    base = mix(base, dirt, step(0.82, n)*0.35);
+    float plank = step(0.5, fract((pix.y + cell.y) / 4.0));
+    base = mix(oak, oak * 0.78, plank);
+    float grain = step(0.7, hash(vec2(pix.x, cell.y)));
+    base = mix(base, dirt, grain * 0.28);
   }
   vec3 L = normalize(vec3(-0.35, 0.82, 0.45));
   float ndl = dot(faceN, L);
-  float stepL = ndl > 0.55 ? 1.0 : (ndl > 0.15 ? 0.72 : (ndl > -0.2 ? 0.5 : 0.32));
+  float stepL = ndl > 0.5 ? 1.0 : (ndl > 0.12 ? 0.74 : (ndl > -0.22 ? 0.52 : 0.34));
   vec3 col = base * stepL;
   float torch = exp(-length(p - vec3(-0.55, 0.1, 0.2))*2.4);
   col += lava * torch * 0.22;

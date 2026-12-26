@@ -111,7 +111,7 @@ uniform vec2 uRes;
 uniform float uTime;
 vec3 samplePix(vec2 uv){
   float shortEdge = min(uRes.x, uRes.y);
-  float pix = max(2.0, floor(shortEdge / 280.0));
+  float pix = max(4.0, floor(shortEdge / 150.0));
   vec2 grid = uRes / pix;
   vec2 snapped = (floor(uv * grid) + 0.5) / grid;
   return texture2D(tScene, snapped).rgb;
@@ -128,8 +128,8 @@ void main(){
   blur += samplePix(uv - vec2(0.008, 0.004));
   blur /= 6.0;
   float tilt = abs(uv.y - 0.48);
-  float dof = smoothstep(0.16, 0.42, tilt);
-  vec3 col = mix(sharp, blur, dof * 0.85);
+  float dof = smoothstep(0.12, 0.38, tilt);
+  vec3 col = mix(sharp, blur, dof * 0.92);
   col += vec3(0.08, 0.05, 0.02) * smoothstep(0.55, 0.95, sharp.r + sharp.g*0.4);
   gl_FragColor = vec4(col, 1.0);
 }

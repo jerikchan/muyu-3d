@@ -177,6 +177,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       requestAnimationFrame(() => {
         drawer.classList.add('is-open')
         backdrop.classList.add('is-open')
+        scrollActiveCard()
       })
     } else {
       drawer.classList.remove('is-open')
@@ -462,6 +463,20 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     setImmersive(false)
   })
 
+  const scrollActiveCard = () => {
+    const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
+    if (!active) {
+      return
+    }
+    const top = active.offsetTop - styleCards.offsetTop
+    const bottom = top + active.offsetHeight
+    if (top < styleCards.scrollTop) {
+      styleCards.scrollTop = Math.max(0, top - 8)
+    } else if (bottom > styleCards.scrollTop + styleCards.clientHeight) {
+      styleCards.scrollTop = bottom - styleCards.clientHeight + 8
+    }
+  }
+
   const syncStyle = (styleId: string, subPaletteId: string) => {
     const style = getArtStyleInfo(styleId)
     const palette =
@@ -477,8 +492,8 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       const active = card.dataset.style === styleId
       card.classList.toggle('is-active', active)
       card.setAttribute('aria-selected', String(active))
-      if (active) {
-        card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (active && drawerOpen) {
+        scrollActiveCard()
       }
     }
     renderPalettes(styleId, palette.id)

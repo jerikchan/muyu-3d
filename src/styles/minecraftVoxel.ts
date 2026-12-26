@@ -1,9 +1,5 @@
 import { createProcStyle, styleQuaternion } from './procCommon'
-import {
-  MINECRAFT_BG_FRAGMENT,
-  MINECRAFT_FISH_FRAGMENT,
-  MINECRAFT_FISH_VERTEX,
-} from './minecraftVoxelShaders'
+import { MINECRAFT_BG_FRAGMENT, MINECRAFT_FISH_FRAGMENT } from './minecraftVoxelShaders'
 import type { ArtStyleDefinition, StyleUiTheme } from './types'
 
 const GRASS_THEME: StyleUiTheme = {
@@ -79,8 +75,7 @@ export function createMinecraftVoxelStyle(): ArtStyleDefinition {
       modelQuaternion: styleQuaternion(-0.28, 0.52),
     },
     clearColor: 0x7eb4d8,
-    outlineWidth: 0.006,
-    fishVertex: MINECRAFT_FISH_VERTEX,
+    outlineWidth: 0.008,
     fishFragment: MINECRAFT_FISH_FRAGMENT,
     bgFragment: MINECRAFT_BG_FRAGMENT,
   })

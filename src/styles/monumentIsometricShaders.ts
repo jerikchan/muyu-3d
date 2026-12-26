@@ -59,9 +59,7 @@ uniform float uTime;
 ${PROC_NOISE}
 ${PROC_RUNE}
 void main(){
-  vec3 V = normalize(cameraPosition - vW);
-  vec3 faceN = normalize(cross(dFdx(vW), dFdy(vW)));
-  if(dot(faceN, V) < 0.0) faceN = -faceN;
+  vec3 faceN = normalize(vN);
   vec3 coral = vec3(0.875, 0.420, 0.455);
   vec3 teal = vec3(0.294, 0.659, 0.690);
   vec3 lilac = vec3(0.494, 0.482, 0.780);
@@ -75,9 +73,9 @@ void main(){
   }
   vec3 L = normalize(vec3(-0.55, 0.7, 0.45));
   float ndl = dot(faceN, L);
-  vec3 col = base * 0.62;
-  if(ndl > 0.45) col = mix(base, stone, 0.28);
-  else if(ndl > 0.05) col = base;
+  vec3 col = base * 0.58;
+  if(ndl > 0.42) col = mix(base, stone, 0.34);
+  else if(ndl > 0.02) col = base;
   float mask = runeMask(vP, vC);
   float glow = uTap >= 0.0 ? exp(-uTap*3.0) : 0.0;
   col = mix(col, stone, mask * (0.7 + 0.3*glow));

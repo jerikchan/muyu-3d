@@ -72,8 +72,8 @@ void main(){
   vec3 fog = vec3(0.302, 0.412, 0.478);
   vec3 sodium = vec3(0.831, 0.620, 0.231);
   vec3 tar = vec3(0.200, 0.200, 0.188);
-  vec3 lit = mix(fog, sodium, 0.28);
-  vec3 shd = mix(tar, fog, 0.25);
+  vec3 lit = mix(fog, sodium, 0.42);
+  vec3 shd = mix(tar, rust, 0.22);
   if(uMat == 1){ lit = mix(fog, vec3(0.55, 0.58, 0.6), 0.3); shd = tar*0.7; }
   else if(uMat == 2){ lit = mix(rust, sodium, 0.35); shd = mix(tar, rust, 0.25); }
   if(uOutline > 0.0){
@@ -85,11 +85,12 @@ void main(){
   float wrap = clamp(ndl*0.5 + 0.48, 0.0, 1.0);
   vec3 col = mix(shd, lit, wrap);
   float stroke = fbm(p.xy*5.5 + p.z*2.0);
-  vec3 smear = mix(col, mix(col, rust, 0.35), stroke);
-  smear = mix(smear, mix(smear, fog, 0.4), fbm(p.yz*6.0 + 2.0));
-  col = mix(col, smear, 0.55);
+  vec3 smear = mix(col, mix(col, rust, 0.55), stroke);
+  smear = mix(smear, mix(smear, sodium, 0.35), fbm(p.yz*6.0 + 2.0));
+  col = mix(col, smear, 0.72);
   float ridge = abs(stroke - 0.5);
-  col += (0.5-ridge) * 0.08;
+  col += (0.5-ridge) * 0.14;
+  col = mix(col, rust, smoothstep(0.55, 0.85, stroke) * 0.22);
   float linen = noise3(p*42.0);
   col *= 0.94 + linen*0.08;
   float fres = 1.0 - max(dot(N, V), 0.0);
