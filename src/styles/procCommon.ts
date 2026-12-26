@@ -22,6 +22,23 @@ return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),h
 mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `
 
+export const PROC_RUNE = /* glsl */ `
+float lineMark(float d, float w){ return 1.0 - smoothstep(w, w+0.006, abs(d)); }
+float runeMask(vec3 p, float cavity){
+  float side = smoothstep(0.60, 0.80, abs(p.x));
+  float vert = smoothstep(-0.08, 0.06, p.y) * (1.0 - smoothstep(0.28, 0.44, p.y));
+  float rearish = 1.0 - smoothstep(0.10, 0.42, p.z);
+  vec2 q = vec2(p.z + 0.10, p.y - 0.14);
+  float rr = length(q);
+  float pat = lineMark(rr - 0.16, 0.007);
+  pat = max(pat, lineMark(rr - 0.10, 0.004));
+  float holeL = length(p - vec3(-0.448, -0.16, 0.843));
+  float holeR = length(p - vec3(0.448, -0.16, 0.843));
+  float holeMask = smoothstep(0.14, 0.22, min(holeL, holeR));
+  return pat * side * vert * rearish * holeMask * (1.0 - clamp(cavity, 0.0, 1.0));
+}
+`
+
 export const PROC_BG_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main(){
@@ -87,6 +104,7 @@ export interface ProcStyleSpec {
   outlineTransparent?: boolean
   fishFragment: string
   bgFragment: string
+  fishVertex?: string
   post?: ProcPostSpec
   tapHold?: number
 }
@@ -124,15 +142,16 @@ export function createProcStyle(spec: ProcStyleSpec): ArtStyleDefinition {
       uTap: { value: -1 },
       uTime: { value: 0 },
     })
+    const fishVertex = spec.fishVertex ?? PROC_FISH_VERTEX
     fishMaterial ??= new THREE.ShaderMaterial({
-      vertexShader: PROC_FISH_VERTEX,
+      vertexShader: fishVertex,
       fragmentShader: spec.fishFragment,
       uniforms: fishUniforms(),
       toneMapped: false,
     })
     if (spec.outlineWidth > 0) {
       outlineMaterial ??= new THREE.ShaderMaterial({
-        vertexShader: PROC_FISH_VERTEX,
+        vertexShader: fishVertex,
         fragmentShader: spec.fishFragment,
         uniforms: {
           ...fishUniforms(),

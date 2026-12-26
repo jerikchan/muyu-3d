@@ -137,6 +137,18 @@ const REGISTERED = [
   { info: oriInfo, create: createOriLuminousStyle },
   { info: obraInfo, create: createObraDinn1BitStyle },
   { info: hadesInfo, create: createHadesImpastoStyle },
+  { info: cupheadInfo, create: createCupheadRubberHoseStyle },
+  { info: hollowInfo, create: createHollowKnightGothicStyle },
+  { info: minecraftInfo, create: createMinecraftVoxelStyle },
+  { info: limboInfo, create: createLimboMonochromeStyle },
+  { info: personaInfo, create: createPersona5PopStyle },
+  { info: octopathInfo, create: createOctopathHd2dStyle },
+  { info: discoInfo, create: createDiscoOilStyle },
+  { info: firewatchInfo, create: createFirewatchLowpolyStyle },
+  { info: borderlandsInfo, create: createBorderlandsComicStyle },
+  { info: darkestInfo, create: createDarkestEtchingStyle },
+  { info: monumentInfo, create: createMonumentIsometricStyle },
+  { info: nightmaresInfo, create: createLittleNightmaresClayStyle },
   { info: inkInfo, create: createInkWashStyle },
 ]
 ```
@@ -154,6 +166,18 @@ const REGISTERED = [
 - `ori-luminous` 奥日微光：青绿密林、体积光束、灵火轮廓与萤火微粒。配色为灵林微光、萤火秘境、幽蓝深潭。
 - `obra-dinn-1bit` 奥伯拉丁：全幅 8×8 Bayer 1-Bit 点阵抖动。配色为经典羊皮纸、琥珀终端、复古青磷。
 - `hades-impasto` 哈迪斯厚涂：美漫重黑影、硬边描线与猩红/金/翠轮廓光。配色为冥府猩红、冥河翠焰、奥林金辉。
+- `cuphead-rubber-hose` 茶杯头：1930 年代橡皮管赛璐璐、粗墨线、暖水彩远景与胶片颗粒。配色为茶杯红、墨水蓝、胶片米。
+- `hollow-knight-gothic` 空洞骑士：冷靛洞穴雾、象牙高光、细蚀刻线与暖橙点光。配色为魂火白、泪城蓝、感染橙。
+- `minecraft-voxel` 我的世界：16×16 方块体素、阶梯光影与火把暖光。配色为草方块、下界火把、附魔紫。
+- `limbo-monochrome` 地狱边境：四阶黑白剪影、逆光银雾、暗角与胶片颗粒。配色为雾白、炭灰、雾灰。
+- `persona5-pop` 女神异闻录5：怪盗红黑纸白撞色、半调网点与敲击速度线。配色为怪盗红、墨纸黑白、玫瑰粉。
+- `octopath-hd2d` 歧路旅人2：HD-2D 像素、暖金灯光与移轴景深。配色为灯火金、湖影青、暮霭棕。
+- `disco-oil` 极乐迪斯科：刮刀油画厚涂、亚麻画布与海雾钠灯。配色为海雾蓝、铁锈红、灯晕黄。
+- `firewatch-lowpoly` 看火人：暖调平面着色、丝网山脊与琥珀落日薄雾。配色为落日金、林火橘、暮霭绛。
+- `borderlands-comic` 无主之地3：粗黑描边、阴影排线与黄红青撞色。配色为秘藏黄、霓虹青、涂鸦红。
+- `darkest-etching` 暗黑地牢：哥特钢笔版画、重黑排线与猩红火炬。配色为枯骨米、铁锈褐、圣焰红。
+- `monument-isometric` 纪念碑谷：马卡龙色块、三阶平面光与几何阶梯背景。配色为珊瑚粉、瓷海青、暮空紫。
+- `little-nightmares-clay` 小小梦魇2：黏土哑光、冷青雨雾、顶光与雨衣黄点睛。配色为雨衣黄、静电蓝、暗室黑。
 
 ## 界面
 

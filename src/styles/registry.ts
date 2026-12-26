@@ -1,9 +1,21 @@
+import { createBorderlandsComicStyle } from './borderlandsComic'
 import { createCelBotwStyle } from './celBotw'
+import { createCupheadRubberHoseStyle } from './cupheadRubberHose'
+import { createDarkestEtchingStyle } from './darkestEtching'
+import { createDiscoOilStyle } from './discoOil'
+import { createFirewatchLowpolyStyle } from './firewatchLowpoly'
 import { createGrisWatercolorStyle } from './grisWatercolor'
 import { createHadesImpastoStyle } from './hadesImpasto'
+import { createHollowKnightGothicStyle } from './hollowKnightGothic'
 import { createJourneyLightStyle } from './journeyLight'
+import { createLimboMonochromeStyle } from './limboMonochrome'
+import { createLittleNightmaresClayStyle } from './littleNightmaresClay'
+import { createMinecraftVoxelStyle } from './minecraftVoxel'
+import { createMonumentIsometricStyle } from './monumentIsometric'
 import { createObraDinn1BitStyle } from './obraDinn1bit'
+import { createOctopathHd2dStyle } from './octopathHd2d'
 import { createOriLuminousStyle } from './oriLuminous'
+import { createPersona5PopStyle } from './persona5Pop'
 import { createPixelStardewStyle } from './pixelStardew'
 import { createStudioPbrStyle } from './studioPbr'
 import { createSumiOkamiStyle } from './sumiOkami'
@@ -23,6 +35,18 @@ const grisInfo = createGrisWatercolorStyle()
 const oriInfo = createOriLuminousStyle()
 const obraInfo = createObraDinn1BitStyle()
 const hadesInfo = createHadesImpastoStyle()
+const cupheadInfo = createCupheadRubberHoseStyle()
+const hollowInfo = createHollowKnightGothicStyle()
+const minecraftInfo = createMinecraftVoxelStyle()
+const limboInfo = createLimboMonochromeStyle()
+const personaInfo = createPersona5PopStyle()
+const octopathInfo = createOctopathHd2dStyle()
+const discoInfo = createDiscoOilStyle()
+const firewatchInfo = createFirewatchLowpolyStyle()
+const borderlandsInfo = createBorderlandsComicStyle()
+const darkestInfo = createDarkestEtchingStyle()
+const monumentInfo = createMonumentIsometricStyle()
+const nightmaresInfo = createLittleNightmaresClayStyle()
 
 const REGISTERED: RegisteredStyle[] = [
   { info: celInfo, create: createCelBotwStyle },
@@ -34,6 +58,18 @@ const REGISTERED: RegisteredStyle[] = [
   { info: oriInfo, create: createOriLuminousStyle },
   { info: obraInfo, create: createObraDinn1BitStyle },
   { info: hadesInfo, create: createHadesImpastoStyle },
+  { info: cupheadInfo, create: createCupheadRubberHoseStyle },
+  { info: hollowInfo, create: createHollowKnightGothicStyle },
+  { info: minecraftInfo, create: createMinecraftVoxelStyle },
+  { info: limboInfo, create: createLimboMonochromeStyle },
+  { info: personaInfo, create: createPersona5PopStyle },
+  { info: octopathInfo, create: createOctopathHd2dStyle },
+  { info: discoInfo, create: createDiscoOilStyle },
+  { info: firewatchInfo, create: createFirewatchLowpolyStyle },
+  { info: borderlandsInfo, create: createBorderlandsComicStyle },
+  { info: darkestInfo, create: createDarkestEtchingStyle },
+  { info: monumentInfo, create: createMonumentIsometricStyle },
+  { info: nightmaresInfo, create: createLittleNightmaresClayStyle },
 ]
 
 export const DEFAULT_STYLE_ID = 'cel-botw'
