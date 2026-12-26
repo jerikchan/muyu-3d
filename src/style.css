@@ -74,6 +74,17 @@ body,
   border: 0;
 }
 
+noscript section {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  padding: 32px 24px;
+  background: #f5e6c8;
+  color: #2a241c;
+  font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
 .hud-top {
   position: absolute;
   top: calc(14px + var(--safe-top));
@@ -103,6 +114,15 @@ body,
   font-size: clamp(22px, 4.6vw, 30px);
   font-weight: 600;
   letter-spacing: 0.18em;
+}
+
+html[lang="en"] .brand h1 {
+  letter-spacing: 0.04em;
+}
+
+html[lang="en"] .brand p,
+html[lang="en"] .merit-label {
+  letter-spacing: 0.04em;
 }
 
 .brand p {
@@ -199,6 +219,7 @@ body,
 
 body.chrome-hidden .hud-bottom,
 body.chrome-hidden .hud-merit-stack,
+body.chrome-hidden .locale-toggle,
 body.chrome-hidden .style-drawer,
 body.chrome-hidden .style-drawer-backdrop,
 body.chrome-hidden .immersive-restore,
@@ -342,6 +363,34 @@ body.cover-shot .blessing-layer {
   transform: translate(-50%, 0);
 }
 
+.locale-toggle {
+  appearance: none;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  cursor: pointer;
+}
+
+.locale-toggle .locale-option.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.locale-sep {
+  opacity: 0.45;
+}
+
 .autotap-quick {
   appearance: none;
   pointer-events: auto;
@@ -422,7 +471,8 @@ body.is-immersive .hud-bottom {
   pointer-events: none;
 }
 
-body.is-immersive .autotap-quick {
+body.is-immersive .autotap-quick,
+body.is-immersive .locale-toggle {
   pointer-events: none;
 }
 
@@ -854,6 +904,11 @@ body.is-immersive .immersive-restore:active {
 
   .brand h1 {
     font-size: 20px;
+  }
+
+  .locale-toggle {
+    padding: 3px 8px;
+    font-size: 10px;
   }
 
   .brand p {

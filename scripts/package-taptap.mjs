@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -35,7 +35,14 @@ if (!existsSync(cover)) {
 const htmlPath = join(dist, 'index.html')
 let html = readFileSync(htmlPath, 'utf8')
 html = html.replace(/(src|href)="\/(?!\/)/g, '$1="./')
+// TapTap Play blocks off-site URLs and does not allow .webmanifest packages.
+html = html.replace(/\s*<link rel="canonical"[^>]*>/g, '')
+html = html.replace(/\s*<link rel="manifest"[^>]*>/g, '')
 writeFileSync(htmlPath, html)
+
+for (const extra of ['site.webmanifest', 'robots.txt', 'sitemap.xml', 'llms.txt']) {
+  rmSync(join(dist, extra), { force: true })
+}
 
 const cliCandidates = [
   process.env.TAPTAP_PLAY_CLI,

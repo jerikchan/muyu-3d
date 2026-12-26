@@ -3,8 +3,10 @@ import {
   bindPersistStore,
   loadAutoTapSpeed,
   loadBlessing,
+  loadLocalePreference,
   loadMerit,
   readMeritOverride,
+  saveLocalePreference,
   setPersistWritesEnabled,
 } from './game'
 import { applyDomI18n, loadLocale, t } from './i18n'
@@ -14,6 +16,7 @@ import {
   createPlatformBridge,
   isDemoScene,
   isInteractiveScene,
+  type LocaleId,
   type PlatformBridge,
   type SceneMode,
 } from './sdk-bridge'
@@ -60,7 +63,19 @@ async function boot(): Promise<void> {
   applySafeAreaVars(bridge.viewport.getSafeArea())
   bridge.viewport.onSafeAreaChange(applySafeAreaVars)
 
-  await loadLocale(bridge.i18n.getLocale())
+  const applyUiLocale = async (locale: LocaleId) => {
+    await loadLocale(locale)
+    applyDomI18n()
+    overlay.refreshLocale()
+    if (app) {
+      overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
+      overlay.syncMallet(app.getMalletId())
+    }
+    pushHeartbeat()
+  }
+
+  const savedLocale = await loadLocalePreference()
+  await loadLocale(savedLocale ?? bridge.i18n.getLocale())
   applyDomI18n()
 
   const params = new URLSearchParams(window.location.search)
@@ -102,6 +117,10 @@ async function boot(): Promise<void> {
       void persistHuman()
     },
     onDrawerChange: (open) => app?.setDrawerOpen(open),
+    onLocale: (locale) => {
+      saveLocalePreference(locale)
+      void applyUiLocale(locale)
+    },
   })
   overlay.hydratePersist(snapshot?.blessing || savedBlessing, snapshot?.autoTapSpeed ?? savedSpeed)
 
@@ -335,14 +354,11 @@ async function boot(): Promise<void> {
   })
 
   bridge.i18n.onLocaleChange((locale) => {
-    void loadLocale(locale).then(() => {
-      applyDomI18n()
-      overlay.refreshLocale()
-      if (app) {
-        overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
-        overlay.syncMallet(app.getMalletId())
+    void loadLocalePreference().then((saved) => {
+      if (saved) {
+        return
       }
-      pushHeartbeat()
+      void applyUiLocale(locale)
     })
   })
 
