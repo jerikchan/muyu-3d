@@ -451,11 +451,15 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const node = document.createElement('div')
     node.className = 'blessing-float'
     node.textContent = blessingText
-    const jitterX = (Math.random() - 0.5) * 88
-    const jitterY = (Math.random() - 0.5) * 10
-    node.style.left = `${x + jitterX}px`
-    node.style.top = `${y + jitterY}px`
-    node.style.setProperty('--drift', `${((floatSerial % 2 === 0 ? 1 : -1) * (8 + Math.random() * 10)).toFixed(1)}px`)
+    const lanes = [-118, 104, -62, 78, -148, 42, 132, -28]
+    const lane = lanes[(floatSerial - 1) % lanes.length]
+    const jitterX = lane + (Math.random() - 0.5) * 14
+    const jitterY = -((floatSerial - 1) % 3) * 16 + (Math.random() - 0.5) * 8
+    const minX = 56
+    const maxX = window.innerWidth - 56
+    node.style.left = `${Math.min(maxX, Math.max(minX, x + jitterX))}px`
+    node.style.top = `${Math.max(72, y + jitterY)}px`
+    node.style.setProperty('--drift', `${((floatSerial % 2 === 0 ? 1 : -1) * (12 + Math.random() * 14)).toFixed(1)}px`)
     blessingLayer.append(node)
     const remove = () => node.remove()
     node.addEventListener('animationend', remove, { once: true })

@@ -168,7 +168,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     projected.y = box.max.y
     projected.project(rig.camera)
     const x = rect.left + (projected.x * 0.5 + 0.5) * rect.width
-    const y = rect.top + (-projected.y * 0.5 + 0.5) * rect.height - 70
+    const y = rect.top + (-projected.y * 0.5 + 0.5) * rect.height - 92
     return {
       x: Math.min(rect.right - 48, Math.max(rect.left + 48, x)),
       y: Math.min(rect.bottom - 120, Math.max(rect.top + 88, y)),
