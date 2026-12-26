@@ -37,12 +37,12 @@ export function applyStudioLighting(
   const room = new RoomEnvironment()
   const envMap = pmrem.fromScene(room, 0.04).texture
   scene.environment = envMap
-  scene.environmentIntensity = 0.92
+  scene.environmentIntensity = 0.58
 
-  const hemi = new THREE.HemisphereLight(0xfff6ea, 0xcbb79a, 0.42)
+  const hemi = new THREE.HemisphereLight(0xfff4e6, 0xc4ae90, 0.5)
   scene.add(hemi)
 
-  const key = new THREE.DirectionalLight(0xfff1dc, 1.15)
+  const key = new THREE.DirectionalLight(0xfff1dc, 1.02)
   key.position.set(2.6, 4.4, 3.2)
   key.castShadow = true
   key.shadow.mapSize.set(1024, 1024)
@@ -71,7 +71,7 @@ export function applyStudioLighting(
     }),
   )
   contactShadow.rotation.x = -Math.PI / 2
-  contactShadow.position.y = -0.80
+  contactShadow.position.y = -0.60
   contactShadow.renderOrder = -1
   scene.add(contactShadow)
 
@@ -80,7 +80,7 @@ export function applyStudioLighting(
     new THREE.ShadowMaterial({ opacity: 0.12 }),
   )
   shadowCatcher.rotation.x = -Math.PI / 2
-  shadowCatcher.position.y = -0.805
+  shadowCatcher.position.y = -0.605
   shadowCatcher.receiveShadow = true
   scene.add(shadowCatcher)
 

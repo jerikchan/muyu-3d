@@ -46,8 +46,8 @@ function paletteIndex(id: string): number {
 }
 
 function sumiQuaternion(): [number, number, number, number] {
-  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.18)
-  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.26)
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.28)
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.58)
   const quat = pitch.multiply(yaw)
   return [quat.x, quat.y, quat.z, quat.w]
 }
@@ -83,7 +83,7 @@ export function createSumiOkamiStyle(): ArtStyleDefinition {
       fragmentShader: SUMI_FISH_FRAGMENT,
       uniforms: {
         ...uniforms(),
-        uOutline: { value: 0.020 },
+        uOutline: { value: 0.014 },
       },
       side: THREE.BackSide,
       transparent: true,
@@ -170,8 +170,8 @@ export function createSumiOkamiStyle(): ArtStyleDefinition {
     uiTheme: LIGHT_THEME,
     view: {
       fov: 35.5,
-      position: [0.05, 0.12, 4.2],
-      target: [0.0, 0.08, 0.0],
+      position: [0.05, 0.20, 4.1],
+      target: [0.0, 0.06, 0.0],
       modelQuaternion: sumiQuaternion(),
     },
     configureRenderer: (renderer) => {

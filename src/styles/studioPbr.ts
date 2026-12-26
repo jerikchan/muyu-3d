@@ -42,13 +42,13 @@ export function createStudioPbrStyle(): ArtStyleDefinition {
     },
     view: {
       fov: 38,
-      position: [1.55, 0.42, 3.45],
-      target: [0, 0.08, 0],
+      position: [2.08, 0.70, 2.78],
+      target: [0, 0.04, 0],
     },
     configureRenderer: (renderer) => {
       renderer.outputColorSpace = THREE.SRGBColorSpace
       renderer.toneMapping = THREE.ACESFilmicToneMapping
-      renderer.toneMappingExposure = 1.08
+      renderer.toneMappingExposure = 1.0
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFSoftShadowMap
       renderer.setClearColor(0x000000, 0)

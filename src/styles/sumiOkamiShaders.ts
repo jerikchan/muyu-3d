@@ -224,11 +224,11 @@ void main(){
   col = mix(col, mix(mid, lit, 0.55), band2);
   col = mix(col, lit, band3);
 
-  float dry = fbm(vec2(p.x*8.0 + p.z*2.4, p.y*16.0));
-  float streak = smoothstep(0.56, 0.74, dry) * (1.0 - band3*0.65);
-  col = mix(col, mix(col, soot, 0.38), streak*0.62);
-  float hair = smoothstep(0.62, 0.78, fbm(vec2(p.y*22.0, p.x*4.0 + p.z*3.0)));
-  col = mix(col, mix(col, soot, 0.22), hair * (1.0 - band3) * 0.45);
+  float dry = fbm(vec2(p.x*5.4 + p.z*3.2, p.y*6.5 + p.z*1.4));
+  float streak = smoothstep(0.60, 0.78, dry) * (1.0 - band3*0.65);
+  col = mix(col, mix(col, soot, 0.32), streak*0.42);
+  float hair = smoothstep(0.66, 0.82, fbm(vec2(p.x*3.6 + p.z*4.2, p.y*7.0)));
+  col = mix(col, mix(col, soot, 0.18), hair * (1.0 - band3) * 0.28);
 
   float fib = fiber(vec2(p.x + p.z*0.35, p.y)*2.1);
   col = mix(col, mix(col, paper, 0.28), 0.16 + 0.28*fib);
@@ -241,20 +241,18 @@ void main(){
   float hi = smoothstep(0.972, 0.984, dot(N, normalize(L+V)));
   col = mix(col, paper, hi*0.62);
 
-  float side = smoothstep(0.68, 0.92, abs(p.x));
-  float vert = smoothstep(0.02, 0.16, p.y) * (1.0 - smoothstep(0.36, 0.52, p.y));
-  float rearish = 1.0 - smoothstep(0.16, 0.50, p.z);
-  vec2 q = vec2(p.z + 0.16, p.y - 0.24);
+  float side = smoothstep(0.40, 0.56, abs(p.x));
+  float vert = smoothstep(-0.20, -0.06, p.y) * (1.0 - smoothstep(0.20, 0.34, p.y));
+  float rearish = smoothstep(-0.60, -0.36, p.z) * (1.0 - smoothstep(0.06, 0.30, p.z));
+  vec2 q = vec2(p.z + 0.14, p.y - 0.03);
   float rr = length(q * vec2(1.0, 1.05));
   float sealMark = 0.0;
-  sealMark = max(sealMark, line(rr - 0.16, 0.012));
-  sealMark = max(sealMark, line(max(abs(q.x), abs(q.y))*1.15 - 0.08, 0.009));
-  float glyph = step(abs(q.x), 0.042) * step(abs(q.y), 0.07);
+  sealMark = max(sealMark, line(rr - 0.13, 0.010));
+  sealMark = max(sealMark, line(max(abs(q.x), abs(q.y))*1.15 - 0.065, 0.008));
+  float glyph = step(abs(q.x), 0.036) * step(abs(q.y), 0.058);
   sealMark = max(sealMark, glyph * 0.9);
-  float holeL = length(p - vec3(-0.452, -0.175, 0.926));
-  float holeR = length(p - vec3(0.452, -0.175, 0.926));
-  float holeMask = smoothstep(0.16, 0.24, min(holeL, holeR));
-  float mask = side * vert * rearish * holeMask * (1.0 - clamp(vC, 0.0, 1.0));
+  float slitMask = 1.0 - smoothstep(0.08, 0.16, abs(p.y)) * smoothstep(0.22, 0.48, p.z);
+  float mask = side * vert * rearish * slitMask * (1.0 - clamp(vC, 0.0, 1.0));
   float glow = 0.0;
   if(uTap >= 0.0){ glow = exp(-uTap*3.0); }
   col = mix(col, seal, sealMark * mask * (0.86 + 0.14*glow));

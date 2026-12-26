@@ -179,10 +179,10 @@ void main(){
   float deep = 1.0 - smoothstep(-0.62, -0.56, ndl);
   col = mix(col, shd*0.82, deep*0.7);
   if(uMat == 0){
-    float warp = noise3(p*2.2)*1.4;
-    float g = sin((p.y*1.0 + p.z*0.25)*16.0 + warp*3.0);
-    float stripe = smoothstep(0.55, 0.62, g) * (1.0 - smoothstep(0.86, 0.93, g));
-    col = mix(col, col*vec3(0.86, 0.82, 0.80), stripe*0.28);
+    float warp = noise3(p*1.8)*1.1;
+    float g = sin((p.x*0.28 + p.z*0.72 + p.y*0.12)*6.4 + warp*1.8);
+    float stripe = smoothstep(0.62, 0.74, g) * (1.0 - smoothstep(0.88, 0.96, g));
+    col = mix(col, col*vec3(0.90, 0.86, 0.82), stripe*0.16);
   }
   vec3 H = normalize(L + V);
   float sp = smoothstep(0.982, 0.986, dot(N, H));
@@ -195,25 +195,23 @@ void main(){
   vec3 rimCol = mix(GOLD, vec3(1.0, 0.88, 0.55), 0.45);
   col += rimCol * rimSoft * 0.22;
   col = mix(col, rimCol, rim*0.95);
-  float side = smoothstep(0.70, 0.92, abs(p.x));
-  float vert = smoothstep(0.04, 0.16, p.y) * (1.0 - smoothstep(0.38, 0.54, p.y));
-  float rearish = 1.0 - smoothstep(0.18, 0.52, p.z);
-  vec2 q = vec2(p.z + 0.18, p.y - 0.26);
+  float side = smoothstep(0.42, 0.58, abs(p.x));
+  float vert = smoothstep(-0.22, -0.08, p.y) * (1.0 - smoothstep(0.22, 0.36, p.y));
+  float rearish = smoothstep(-0.62, -0.38, p.z) * (1.0 - smoothstep(0.08, 0.32, p.z));
+  vec2 q = vec2(p.z + 0.16, p.y - 0.04);
   float rr = length(q * vec2(1.0, 1.05));
   float an = atan(q.y, q.x);
   float pat = 0.0;
-  pat = max(pat, line(rr - 0.22, 0.007));
-  pat = max(pat, line(rr - 0.185, 0.004));
-  float ticks = step(0.55, cos(an*12.0)) * step(0.192, rr) * step(rr, 0.216);
+  pat = max(pat, line(rr - 0.18, 0.006));
+  pat = max(pat, line(rr - 0.15, 0.0035));
+  float ticks = step(0.55, cos(an*12.0)) * step(0.156, rr) * step(rr, 0.176);
   pat = max(pat, ticks);
-  pat = max(pat, line(rr - 0.12, 0.006));
+  pat = max(pat, line(rr - 0.10, 0.005));
   float tri = max(max(dot(q, vec2(0.866, 0.5)), dot(q, vec2(-0.866, 0.5))), -q.y);
-  pat = max(pat, line(tri - 0.078, 0.006) * step(rr, 0.12));
-  pat = max(pat, 1.0 - smoothstep(0.018, 0.026, rr));
-  float holeL = length(p - vec3(-0.452, -0.175, 0.926));
-  float holeR = length(p - vec3(0.452, -0.175, 0.926));
-  float holeMask = smoothstep(0.16, 0.24, min(holeL, holeR));
-  float mask = side * vert * rearish * holeMask * (1.0 - clamp(vC, 0.0, 1.0));
+  pat = max(pat, line(tri - 0.064, 0.005) * step(rr, 0.10));
+  pat = max(pat, 1.0 - smoothstep(0.016, 0.024, rr));
+  float slitMask = 1.0 - smoothstep(0.08, 0.16, abs(p.y)) * smoothstep(0.22, 0.48, p.z);
+  float mask = side * vert * rearish * slitMask * (1.0 - clamp(vC, 0.0, 1.0));
   float glow = 0.0;
   if(uTap >= 0.0){ glow = exp(-uTap*3.2); }
   vec3 runeCol = mix(rune, mix(rune, vec3(1.0), 0.55), glow);

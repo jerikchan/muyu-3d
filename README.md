@@ -21,7 +21,9 @@
 | `src/ui/` | 功德计数与可收起画风抽屉 |
 | `scripts/generate-muyu-glb.py` | 按传统木鱼解剖 SDF 生成雕刻木鱼 GLB |
 
-替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition`、`cavity` 与 `crevice` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。当前 GLB 是宽厚落地的传统木鱼：前方敲击穹面、回绕音槽与两侧圆音孔、背脊双鱼尾拱与宝珠，以及中后侧鱼鳞浮雕。
+替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition`、`cavity` 与 `crevice` 属性，赛璐璐、水墨和像素着色器按居中包围盒空间读取它们。当前 GLB 是 kaitain 雕刻的传统木鱼：光滑敲击穹面、前方音槽、侧面鱼鳞与祥云浮雕，以及龙首鱼尾柄。
+
+3D Wooden Fish model: "Muyu Mokugyo Drum" by kaitain (https://www.printables.com/model/1322399-muyu-mokugyo-drum), licensed under CC BY 4.0 (decimated and re-oriented for web).
 
 ## 开发
 
