@@ -77,13 +77,43 @@ void main(){
     col = mix(col, mix(col, uInk, 0.35), smoothstep(0.58, 0.78, dry)*0.45);
     float fres = 1.0 - max(dot(N, V), 0.0);
     col = mix(col, uInk, smoothstep(0.62, 0.88, fres)*0.5);
-  } else {
+  } else if(uMode < 2.5){
     float band = step(0.08, ndl);
     float deep = step(ndl, -0.42);
     col = mix(uShd, uLit, band);
     col = mix(col, uShd*0.72, deep);
     float sp = step(0.92, dot(N, normalize(L+V)));
     col = mix(col, mix(uLit, vec3(1.0), 0.35), sp*0.65);
+  } else if(uMode < 3.5){
+    float wrap = clamp(ndl*0.55 + 0.48, 0.0, 1.0);
+    col = mix(uShd, uLit, wrap*wrap*(3.0-2.0*wrap));
+    float fres = 1.0 - max(dot(N, V), 0.0);
+    col += mix(uLit, vec3(1.0, 0.86, 0.52), 0.4) * smoothstep(0.28, 0.74, fres) * 0.7;
+  } else if(uMode < 4.5){
+    float wrap = clamp(ndl*0.5 + 0.5, 0.0, 1.0);
+    col = mix(uShd, uLit, wrap);
+    float fres = 1.0 - max(dot(N, V), 0.0);
+    col += uLit * pow(fres, 1.3) * 0.75;
+    col = mix(col, mix(uLit, vec3(1.0), 0.35), smoothstep(0.42, 0.8, fres)*0.4);
+  } else if(uMode < 5.5){
+    float lum = clamp(ndl*0.55 + 0.42, 0.0, 1.0);
+    col = mix(uShd, uLit, lum);
+    float fres = 1.0 - max(dot(N, V), 0.0);
+    col = mix(col, uInk, smoothstep(0.55, 0.92, fres)*0.55);
+  } else if(uMode < 6.5){
+    float band = step(0.08, ndl);
+    float crush = 1.0 - step(-0.22, ndl);
+    col = mix(uInk, uShd, step(-0.18, ndl));
+    col = mix(col, uLit, band);
+    col = mix(col, uInk, crush);
+    float fres = 1.0 - max(dot(N, V), 0.0);
+    col = mix(col, uLit, step(0.46, fres)*0.92);
+  } else {
+    float wash = clamp(ndl*0.45 + 0.55, 0.0, 1.0);
+    col = mix(uShd, uLit, wash);
+    col = mix(col, vec3(0.95, 0.93, 0.88), 0.18);
+    float fres = 1.0 - max(dot(N, V), 0.0);
+    col = mix(col, uInk, smoothstep(0.72, 0.94, fres)*0.35);
   }
   if(uGlow > 0.0){
     float pulse = 0.72 + 0.28*sin(uTime*3.4);
@@ -179,6 +209,161 @@ function partColors(part: MalletPart, look: MalletStyleLook): PartColors {
       : { lit: hex('#C4844A'), shd: hex('#7A4A28'), ink: hex('#2A1810') }
   }
 
+  if (styleId === 'journey-light') {
+    const dusk = subPaletteId === 'duskCinnabar'
+    const snow = subPaletteId === 'peakSnow'
+    if (part === 'cloth' || part === 'cord') {
+      return snow
+        ? { lit: hex('#F4EEE6'), shd: hex('#C8B8A4'), ink: hex('#3A342E') }
+        : { lit: hex('#F3E4CE'), shd: hex('#C8A078'), ink: hex('#4A2A1C') }
+    }
+    if (part === 'jade') {
+      return { lit: hex('#E8D2B0'), shd: hex('#A07850'), ink: hex('#4A2A1C') }
+    }
+    if (part === 'brass' || part === 'goldThread' || part === 'rune') {
+      return dusk
+        ? { lit: hex('#E0A060'), shd: hex('#9E2B25'), ink: hex('#4A2A1C') }
+        : { lit: hex('#E8C070'), shd: hex('#BF6736'), ink: hex('#4A2A1C') }
+    }
+    if (part === 'tassel') {
+      return { lit: hex('#9E2B25'), shd: hex('#6A1C18'), ink: hex('#3A1410') }
+    }
+    if (part === 'darkWood') {
+      return { lit: hex('#8A4A2C'), shd: hex('#4A2418'), ink: hex('#2A140C') }
+    }
+    return snow
+      ? { lit: hex('#D8C8B4'), shd: hex('#8A7460'), ink: hex('#3A342E') }
+      : { lit: hex('#D8A267'), shd: hex('#8A5430'), ink: hex('#4A2A1C') }
+  }
+
+  if (styleId === 'gris-watercolor') {
+    const teal = subPaletteId === 'tealGeo'
+    const dusk = subPaletteId === 'duskPaper'
+    if (part === 'cloth' || part === 'cord') {
+      return { lit: hex('#F2ECE1'), shd: hex('#C8C0B4'), ink: hex('#424A56') }
+    }
+    if (part === 'jade') {
+      return teal
+        ? { lit: hex('#B8D8DE'), shd: hex('#6AA8B8'), ink: hex('#424A56') }
+        : { lit: hex('#E8D0D2'), shd: hex('#C09098'), ink: hex('#424A56') }
+    }
+    if (part === 'brass' || part === 'goldThread' || part === 'rune') {
+      return teal
+        ? { lit: hex('#8EC0CC'), shd: hex('#4E8A98'), ink: hex('#424A56') }
+        : { lit: hex('#E0B0B6'), shd: hex('#B07078'), ink: hex('#424A56') }
+    }
+    if (part === 'tassel') {
+      return dusk
+        ? { lit: hex('#6A727C'), shd: hex('#424A56'), ink: hex('#2A3038') }
+        : { lit: hex('#D98C96'), shd: hex('#A06068'), ink: hex('#424A56') }
+    }
+    if (part === 'darkWood') {
+      return { lit: hex('#8A8078'), shd: hex('#5A5450'), ink: hex('#424A56') }
+    }
+    return dusk
+      ? { lit: hex('#C8C4BE'), shd: hex('#7A7874'), ink: hex('#424A56') }
+      : teal
+        ? { lit: hex('#C8D8DC'), shd: hex('#6A9098'), ink: hex('#424A56') }
+        : { lit: hex('#E8D4D0'), shd: hex('#B09090'), ink: hex('#424A56') }
+  }
+
+  if (styleId === 'ori-luminous') {
+    const fire = subPaletteId === 'fireflyHollow'
+    const abyss = subPaletteId === 'abyssPool'
+    if (part === 'cloth' || part === 'cord') {
+      return { lit: hex('#D8F4EE'), shd: hex('#6AA8A0'), ink: hex('#0C2422') }
+    }
+    if (part === 'jade') {
+      return { lit: hex('#8EE0D4'), shd: hex('#2FA9B3'), ink: hex('#0C2422') }
+    }
+    if (part === 'brass' || part === 'goldThread' || part === 'rune') {
+      return fire
+        ? { lit: hex('#F0B85A'), shd: hex('#B07828'), ink: hex('#0C2422') }
+        : abyss
+          ? { lit: hex('#8EC4DC'), shd: hex('#2A6080'), ink: hex('#081420') }
+          : { lit: hex('#CBF5EE'), shd: hex('#2FA9B3'), ink: hex('#0C2422') }
+    }
+    if (part === 'tassel') {
+      return { lit: hex('#F0B85A'), shd: hex('#A07028'), ink: hex('#0C2422') }
+    }
+    if (part === 'darkWood') {
+      return abyss
+        ? { lit: hex('#1A3A4A'), shd: hex('#0B1C28'), ink: hex('#061018') }
+        : { lit: hex('#1B5D55'), shd: hex('#0C2A28'), ink: hex('#061614') }
+    }
+    return abyss
+      ? { lit: hex('#3A6A80'), shd: hex('#163040'), ink: hex('#081420') }
+      : { lit: hex('#3A8A82'), shd: hex('#1B5D55'), ink: hex('#0C2422') }
+  }
+
+  if (styleId === 'obra-dinn-1bit') {
+    const amber = subPaletteId === 'amberTerm'
+    const green = subPaletteId === 'greenPhosphor'
+    if (amber) {
+      if (part === 'cloth' || part === 'cord' || part === 'jade') {
+        return { lit: hex('#FFB84A'), shd: hex('#8A5A18'), ink: hex('#1E1004') }
+      }
+      if (part === 'tassel') {
+        return { lit: hex('#E09030'), shd: hex('#6A3A10'), ink: hex('#1E1004') }
+      }
+      return { lit: hex('#F0C070'), shd: hex('#6A4010'), ink: hex('#1E1004') }
+    }
+    if (green) {
+      if (part === 'cloth' || part === 'cord' || part === 'jade') {
+        return { lit: hex('#6BE07A'), shd: hex('#2A6A32'), ink: hex('#041208') }
+      }
+      if (part === 'tassel') {
+        return { lit: hex('#4CBC5A'), shd: hex('#1A4A22'), ink: hex('#041208') }
+      }
+      return { lit: hex('#8AE894'), shd: hex('#245A2C'), ink: hex('#041208') }
+    }
+    if (part === 'cloth' || part === 'cord') {
+      return { lit: hex('#EFEFE2'), shd: hex('#C4C4B4'), ink: hex('#1C1E1B') }
+    }
+    if (part === 'jade') {
+      return { lit: hex('#D8D8C8'), shd: hex('#8A8C80'), ink: hex('#1C1E1B') }
+    }
+    if (part === 'brass' || part === 'goldThread' || part === 'rune') {
+      return { lit: hex('#C4C4B4'), shd: hex('#64665C'), ink: hex('#1C1E1B') }
+    }
+    if (part === 'tassel') {
+      return { lit: hex('#8A8C80'), shd: hex('#3A3C36'), ink: hex('#1C1E1B') }
+    }
+    if (part === 'darkWood') {
+      return { lit: hex('#64665C'), shd: hex('#2A2C28'), ink: hex('#1C1E1B') }
+    }
+    return { lit: hex('#C4C4B4'), shd: hex('#64665C'), ink: hex('#1C1E1B') }
+  }
+
+  if (styleId === 'hades-impasto') {
+    const jade = subPaletteId === 'tartarusJade'
+    const gold = subPaletteId === 'olympusGold'
+    if (part === 'cloth' || part === 'cord') {
+      return { lit: hex('#E8D8C0'), shd: hex('#6A5040'), ink: hex('#181016') }
+    }
+    if (part === 'jade') {
+      return { lit: hex('#31B889'), shd: hex('#186048'), ink: hex('#181016') }
+    }
+    if (part === 'brass' || part === 'goldThread' || part === 'rune') {
+      return gold
+        ? { lit: hex('#E8A94B'), shd: hex('#8A6020'), ink: hex('#181016') }
+        : jade
+          ? { lit: hex('#31B889'), shd: hex('#186048'), ink: hex('#181016') }
+          : { lit: hex('#E8A94B'), shd: hex('#D9342B'), ink: hex('#181016') }
+    }
+    if (part === 'tassel') {
+      return jade
+        ? { lit: hex('#31B889'), shd: hex('#145040'), ink: hex('#181016') }
+        : { lit: hex('#D9342B'), shd: hex('#7A1814'), ink: hex('#181016') }
+    }
+    if (part === 'darkWood') {
+      return { lit: hex('#3A2428'), shd: hex('#181016'), ink: hex('#0C080A') }
+    }
+    return gold
+      ? { lit: hex('#8A6430'), shd: hex('#3A2814'), ink: hex('#181016') }
+      : { lit: hex('#6A2824'), shd: hex('#2A1416'), ink: hex('#181016') }
+  }
+
   // studio-pbr fallback colors if a shader path is requested
   if (part === 'cloth' || part === 'cord') {
     return { lit: hex('#F0E4CC'), shd: hex('#C2B090'), ink: hex('#3B3228') }
@@ -202,8 +387,23 @@ function modeFor(styleId: string): number {
   if (styleId === 'sumi-okami') {
     return 1
   }
+  if (styleId === 'gris-watercolor') {
+    return 7
+  }
   if (styleId === 'pixel-stardew') {
     return 2
+  }
+  if (styleId === 'journey-light') {
+    return 3
+  }
+  if (styleId === 'ori-luminous') {
+    return 4
+  }
+  if (styleId === 'obra-dinn-1bit') {
+    return 5
+  }
+  if (styleId === 'hades-impasto') {
+    return 6
   }
   return 0
 }
@@ -217,6 +417,18 @@ function outlineWidth(styleId: string): number {
   }
   if (styleId === 'cel-botw') {
     return 0.008
+  }
+  if (styleId === 'gris-watercolor') {
+    return 0.004
+  }
+  if (styleId === 'ori-luminous') {
+    return 0.008
+  }
+  if (styleId === 'obra-dinn-1bit') {
+    return 0.011
+  }
+  if (styleId === 'hades-impasto') {
+    return 0.014
   }
   return 0
 }
@@ -240,8 +452,8 @@ function makeShader(
       uTime: { value: 0 },
     },
     side: outline ? THREE.BackSide : THREE.FrontSide,
-    transparent: outline && look.styleId === 'sumi-okami',
-    depthWrite: !(outline && look.styleId === 'sumi-okami'),
+    transparent: outline && (look.styleId === 'sumi-okami' || look.styleId === 'gris-watercolor'),
+    depthWrite: !(outline && (look.styleId === 'sumi-okami' || look.styleId === 'gris-watercolor')),
     toneMapped: false,
   })
   material.userData.malletShader = true
@@ -426,6 +638,21 @@ export function trailColors(styleId: string): { core: THREE.Color; glow: THREE.C
   }
   if (styleId === 'studio-pbr') {
     return { core: hex('#E8C98A'), glow: hex('#F6E6C0') }
+  }
+  if (styleId === 'journey-light') {
+    return { core: hex('#9E2B25'), glow: hex('#D8A267') }
+  }
+  if (styleId === 'gris-watercolor') {
+    return { core: hex('#D98C96'), glow: hex('#6AA8B8') }
+  }
+  if (styleId === 'ori-luminous') {
+    return { core: hex('#CBF5EE'), glow: hex('#F0B85A') }
+  }
+  if (styleId === 'obra-dinn-1bit') {
+    return { core: hex('#EFEFE2'), glow: hex('#64665C') }
+  }
+  if (styleId === 'hades-impasto') {
+    return { core: hex('#D9342B'), glow: hex('#E8A94B') }
   }
   return { core: hex('#4A8AD0'), glow: hex('#E0C36A') }
 }
