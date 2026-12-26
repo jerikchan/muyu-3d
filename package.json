@@ -7,10 +7,14 @@
     "generate:model": "python3 scripts/generate-muyu-glb.py",
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "build:taptap": "tsc && VITE_PLATFORM=taptap-play vite build && node scripts/package-taptap.mjs",
+    "build:douyin": "tsc && VITE_PLATFORM=douyin-xiaozhan vite build && node scripts/package-douyin.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",
+    "playwright": "^1.66.1",
     "typescript": "~7.1.2",
     "vite": "^8.4.5"
   },

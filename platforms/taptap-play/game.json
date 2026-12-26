@@ -1,0 +1,36 @@
+{
+  "title": "3D 木鱼",
+  "desc": "轻点木鱼积攒功德，拖动可旋转观赏。",
+  "category": "casual",
+  "tags": ["休闲", "禅意"],
+  "howto": [
+    "轻点木鱼即可敲击并累积功德",
+    "拖动画面可三百六十度旋转",
+    "打开底部面板可切换画风与木棒"
+  ],
+  "hint": "轻点敲击",
+  "inputs": ["tap", "drag", "mouse", "keyboard"],
+  "platforms": ["mobile", "desktop"],
+  "orientation": "any",
+  "cover": "cover.webp",
+  "poster": "#dde8d0",
+  "mark": "🪵",
+  "ai": true,
+  "takeover": "continue",
+  "quietTakeover": true,
+  "devModel": "Grok 4.7",
+  "modelCredits": [
+    {
+      "model": "Grok 4.7",
+      "role": "original",
+      "work": "PlatformBridge adapters, TapTap demo, and bilingual UI"
+    }
+  ],
+  "tokenExceptions": [
+    {
+      "model": "Grok 4.7",
+      "version": "v1",
+      "reason": "no-counter"
+    }
+  ]
+}

@@ -27,6 +27,16 @@
   box-sizing: border-box;
 }
 
+*,
+*::before,
+*::after {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+
 html,
 body,
 #app {
@@ -34,8 +44,10 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--page);
   color: var(--ink);
+  touch-action: none;
 }
 
 #stage {
@@ -132,6 +144,42 @@ body,
 
 .merit-pop[hidden] {
   display: none;
+}
+
+.demo-tap {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.82);
+  z-index: 4;
+}
+
+.demo-tap.is-on {
+  opacity: 0.92;
+  transform: scale(1);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.demo-tap[hidden] {
+  display: none;
+}
+
+body.chrome-hidden .hud-bottom,
+body.chrome-hidden .style-drawer,
+body.chrome-hidden .style-drawer-backdrop,
+body.cover-shot .hud-top,
+body.cover-shot .hud-bottom,
+body.cover-shot .loader,
+body.cover-shot .merit-pop {
+  display: none !important;
 }
 
 @keyframes merit-rise {

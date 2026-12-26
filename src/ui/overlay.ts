@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
 import {
   DEFAULT_STYLE_ID,
@@ -23,6 +24,9 @@ export function bindOverlay(handlers: OverlayHandlers): {
   syncMallet: (malletId: MalletId) => void
   openDrawer: () => void
   closeDrawer: () => void
+  setChromeVisible: (visible: boolean) => void
+  refreshLocale: () => void
+  showDemoTap: () => void
 } {
   const merit = document.querySelector<HTMLElement>('#merit')
   const meritCount = document.querySelector<HTMLElement>('#merit-count')
@@ -40,6 +44,8 @@ export function bindOverlay(handlers: OverlayHandlers): {
   const backdrop = document.querySelector<HTMLElement>('#style-drawer-backdrop')
   const closeBtn = document.querySelector<HTMLButtonElement>('#drawer-close')
   const handle = document.querySelector<HTMLElement>('#drawer-handle')
+  const hudBottom = document.querySelector<HTMLElement>('.hud-bottom')
+  const demoTap = document.querySelector<HTMLElement>('#demo-tap')
 
   if (
     !merit ||
@@ -57,7 +63,9 @@ export function bindOverlay(handlers: OverlayHandlers): {
     !drawer ||
     !backdrop ||
     !closeBtn ||
-    !handle
+    !handle ||
+    !hudBottom ||
+    !demoTap
   ) {
     throw new Error('Overlay markup is incomplete')
   }
@@ -66,6 +74,24 @@ export function bindOverlay(handlers: OverlayHandlers): {
   let drawerOpen = false
   let dragStartY = 0
   let dragDelta = 0
+  let currentStyleId = DEFAULT_STYLE_ID
+  let currentPaletteId = getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette
+  let currentMalletId: MalletId = DEFAULT_MALLET_ID
+
+  const styleName = (id: string) => t(`ui.styles.${id}.name`, getArtStyleInfo(id).name)
+  const paletteName = (styleId: string, paletteId: string) => {
+    const style = getArtStyleInfo(styleId)
+    const palette = style.subPalettes.find((item) => item.id === paletteId)
+    return t(`ui.styles.${styleId}.palettes.${paletteId}`, palette?.name ?? paletteId)
+  }
+  const malletName = (id: MalletId) => {
+    const info = listMallets().find((item) => item.id === id)
+    return t(`ui.mallets.${id}.name`, info?.name ?? id)
+  }
+  const malletDesc = (id: MalletId) => {
+    const info = listMallets().find((item) => item.id === id)
+    return t(`ui.mallets.${id}.description`, info?.description ?? '')
+  }
 
   const applyTheme = (theme: StyleUiTheme, tone: 'light' | 'dark') => {
     const root = document.documentElement
@@ -136,7 +162,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
         swatch.style.background = color
         dots.append(swatch)
       }
-      button.append(dots, document.createTextNode(palette.name))
+      button.append(dots, document.createTextNode(paletteName(styleId, palette.id)))
       button.addEventListener('click', () => {
         handlers.onSubPalette(palette.id)
       })
@@ -144,54 +170,63 @@ export function bindOverlay(handlers: OverlayHandlers): {
     }
   }
 
-  for (const mallet of listMallets()) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'chip mallet'
-    button.dataset.mallet = mallet.id
-    button.textContent = mallet.name
-    button.title = mallet.description
-    button.addEventListener('click', () => {
-      handlers.onMallet(mallet.id)
-    })
-    malletGroup.append(button)
+  const renderMallets = () => {
+    malletGroup.replaceChildren()
+    for (const mallet of listMallets()) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'chip mallet'
+      button.dataset.mallet = mallet.id
+      button.textContent = malletName(mallet.id)
+      button.title = malletDesc(mallet.id)
+      button.addEventListener('click', () => {
+        handlers.onMallet(mallet.id)
+      })
+      malletGroup.append(button)
+    }
+    syncMallet(currentMalletId)
   }
 
   const syncMallet = (malletId: MalletId) => {
+    currentMalletId = malletId
     for (const chip of malletGroup.querySelectorAll<HTMLButtonElement>('.chip.mallet')) {
       chip.classList.toggle('is-active', chip.dataset.mallet === malletId)
     }
   }
 
-  syncMallet(DEFAULT_MALLET_ID)
-
-  for (const style of listArtStyles()) {
-    const card = document.createElement('button')
-    card.type = 'button'
-    card.className = 'style-card'
-    card.dataset.style = style.id
-    card.setAttribute('role', 'option')
-    const strip = document.createElement('span')
-    strip.className = 'style-strip'
-    const colors = style.paletteStrip ?? style.subPalettes.map((item) => item.swatch)
-    for (const color of colors.slice(0, 4)) {
-      const band = document.createElement('span')
-      band.style.background = color
-      strip.append(band)
+  const renderStyleCards = () => {
+    styleCards.replaceChildren()
+    for (const style of listArtStyles()) {
+      const card = document.createElement('button')
+      card.type = 'button'
+      card.className = 'style-card'
+      card.dataset.style = style.id
+      card.setAttribute('role', 'option')
+      const strip = document.createElement('span')
+      strip.className = 'style-strip'
+      const colors = style.paletteStrip ?? style.subPalettes.map((item) => item.swatch)
+      for (const color of colors.slice(0, 4)) {
+        const band = document.createElement('span')
+        band.style.background = color
+        strip.append(band)
+      }
+      const name = document.createElement('span')
+      name.className = 'style-card-name'
+      name.textContent = styleName(style.id)
+      const tag = document.createElement('span')
+      tag.className = 'style-card-tag'
+      tag.textContent = t(`ui.styles.${style.id}.vibe`, style.vibeTag ?? style.description.slice(0, 6))
+      card.append(strip, name, tag)
+      card.title = t(`ui.styles.${style.id}.description`, style.description)
+      card.addEventListener('click', () => {
+        handlers.onStyle(style.id)
+      })
+      styleCards.append(card)
     }
-    const name = document.createElement('span')
-    name.className = 'style-card-name'
-    name.textContent = style.name
-    const tag = document.createElement('span')
-    tag.className = 'style-card-tag'
-    tag.textContent = style.vibeTag ?? style.description.slice(0, 6)
-    card.append(strip, name, tag)
-    card.title = style.description
-    card.addEventListener('click', () => {
-      handlers.onStyle(style.id)
-    })
-    styleCards.append(card)
   }
+
+  renderStyleCards()
+  renderMallets()
 
   pill.addEventListener('click', () => {
     setDrawerOpen(!drawerOpen)
@@ -241,6 +276,8 @@ export function bindOverlay(handlers: OverlayHandlers): {
   })
 
   const syncStyle = (styleId: string, subPaletteId: string) => {
+    currentStyleId = styleId
+    currentPaletteId = subPaletteId
     const style = getArtStyleInfo(styleId)
     const palette =
       style.subPalettes.find((item) => item.id === subPaletteId) ??
@@ -248,7 +285,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
       style.subPalettes[0]
     const presentation = resolveStylePresentation(style, palette.id)
     applyTheme(presentation.theme, presentation.tone)
-    pillLabel.textContent = `${style.name} · ${palette.name}`
+    pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`
     renderSwatch(pillSwatch, style.paletteStrip ?? palette.colors ?? [palette.swatch])
     for (const card of styleCards.querySelectorAll<HTMLButtonElement>('.style-card')) {
       const active = card.dataset.style === styleId
@@ -256,6 +293,13 @@ export function bindOverlay(handlers: OverlayHandlers): {
       card.setAttribute('aria-selected', String(active))
     }
     renderPalettes(styleId, palette.id)
+  }
+
+  const refreshLocale = () => {
+    renderStyleCards()
+    renderMallets()
+    syncStyle(currentStyleId, currentPaletteId)
+    meritPop.textContent = t('ui.meritPop', '功德 +1')
   }
 
   syncStyle(DEFAULT_STYLE_ID, getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette)
@@ -280,5 +324,22 @@ export function bindOverlay(handlers: OverlayHandlers): {
     syncMallet,
     openDrawer: () => setDrawerOpen(true),
     closeDrawer: () => setDrawerOpen(false),
+    setChromeVisible: (visible) => {
+      document.body.classList.toggle('chrome-hidden', !visible)
+      if (!visible) {
+        setDrawerOpen(false)
+      }
+    },
+    refreshLocale,
+    showDemoTap: () => {
+      demoTap.hidden = false
+      demoTap.classList.remove('is-on')
+      void demoTap.offsetWidth
+      demoTap.classList.add('is-on')
+      window.setTimeout(() => {
+        demoTap.classList.remove('is-on')
+        demoTap.hidden = true
+      }, 280)
+    },
   }
 }

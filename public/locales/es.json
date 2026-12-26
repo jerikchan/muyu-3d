@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "Pez de madera 3D",
+    "desc": "Toca el pez de madera para reunir merito.",
+    "hint": "Toca para golpear",
+    "howto": [
+      "Toca el pez de madera para sumar merito",
+      "Arrastra para rotar la vista",
+      "Abre el panel para cambiar el estilo"
+    ],
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
+  }
+}

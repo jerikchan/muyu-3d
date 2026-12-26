@@ -16,7 +16,7 @@
 | `src/styles/` | 画风类型、注册表、各画风实现 |
 | `src/core-3d/` | 渲染器、轨道相机、工作室光照、PBR 材质 |
 | `src/audio/` | 合成敲击声 |
-| `src/sdk-bridge/` | `web` / `douyin-feed` / `douyin-detail` 适配桩 |
+| `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `douyin-xiaozhan` |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
 | `src/ui/` | 功德计数与可收起画风抽屉 |
@@ -148,6 +148,16 @@ const REGISTERED = [
 
 默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
 
-## 平台桩
+## 平台构建
 
-在地址后追加 `?mode=douyin-feed` 或 `?mode=douyin-detail` 可走适配桩。3D 场景保持不变。
+默认 `npm run build` 仍输出到 `dist/`，供 Cloudflare Pages 使用。跨平台包在构建期用 `VITE_PLATFORM` 选择适配器：
+
+```bash
+npm run build
+npm run build:taptap
+npm run build:douyin
+```
+
+- `build:taptap` 使用相对路径，输出 `dist-taptap/`，并写入 `game.json`、中英语言包和 3:4 `cover.webp`。
+- `build:douyin` 输出 `dist-douyin/`，运行时探测全局 `dy`，失败时回退到本地存储与网页震动。
+- 游戏代码只通过 `PlatformBridge` 读写存档、安全区、生命周期、音频和震动。TapTap 信息流里演示模式不会写玩家存档。

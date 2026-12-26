@@ -1,11 +1,19 @@
 import * as THREE from 'three'
 import { MuyuSound } from '../audio'
 import { createOrbitRig, createStudioRenderer } from '../core-3d'
-import type { PlatformAdapter } from '../sdk-bridge'
+import type { PlatformBridge } from '../sdk-bridge'
 import { DEFAULT_STYLE_ID, getArtStyleInfo, StyleHost } from '../styles'
 import { loadMuyuModel } from './loadMuyu'
 import { DEFAULT_MALLET_ID, MalletRig, type MalletId } from './mallets'
 import { StrikeAnimator } from './strike'
+
+export interface MuyuSaveState {
+  merit: number
+  best: number
+  style: string
+  palette: string
+  mallet: MalletId
+}
 
 export interface MuyuApp {
   setStyle: (id: string) => void
@@ -13,20 +21,33 @@ export interface MuyuApp {
   setMallet: (id: MalletId) => void
   setAutoRotate: (enabled: boolean) => void
   setDrawerOpen: (open: boolean) => void
+  setPaused: (paused: boolean) => void
+  setInteractive: (enabled: boolean) => void
+  setDemoMotion: (enabled: boolean) => void
+  setMuted: (muted: boolean) => void
+  unlockAudio: () => void
   resetView: () => void
   previewStrike: () => void
+  strikeAtClient: (clientX: number, clientY: number) => boolean
   holdStrike: (progress: number) => void
   getStyleId: () => string
   getSubPaletteId: () => string
   getMalletId: () => MalletId
+  getMerit: () => number
+  getBest: () => number
+  setMerit: (count: number) => void
+  getSaveState: () => MuyuSaveState
+  applySaveState: (state: Partial<MuyuSaveState>) => void
+  getAudioHeartbeat: () => 'none' | 'suspended' | 'running'
   dispose: () => void
 }
 
 export interface MuyuAppOptions {
   canvas: HTMLCanvasElement
   modelUrl: string
-  adapter: PlatformAdapter
+  bridge: PlatformBridge
   onMerit: (count: number) => void
+  onHumanStrike?: () => void
   onStyleChange?: (styleId: string, subPaletteId: string) => void
   onMalletChange?: (malletId: MalletId) => void
 }
@@ -34,7 +55,8 @@ export interface MuyuAppOptions {
 const TAP_MOVE_PX = 6
 
 export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
-  const { canvas, modelUrl, adapter, onMerit, onStyleChange, onMalletChange } = options
+  const { canvas, modelUrl, bridge, onMerit, onHumanStrike, onStyleChange, onMalletChange } =
+    options
   const scene = new THREE.Scene()
   const studio = createStudioRenderer(canvas)
   const rig = createOrbitRig(canvas)
@@ -55,7 +77,10 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   const raycaster = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
   let merit = 0
+  let best = 0
   let running = true
+  let interactive = true
+  let demoMotion = false
   let lastTime = performance.now()
   const started = performance.now()
   const strikePoint = new THREE.Vector3()
@@ -139,11 +164,14 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     })
   }
 
-  const strikeAt = (point: THREE.Vector3) => {
+  const strikeAt = (point: THREE.Vector3, human: boolean) => {
     strikePoint.copy(point)
     merit += 1
+    best = Math.max(best, merit)
+    if (human) {
+      onHumanStrike?.()
+    }
     onMerit(merit)
-    adapter.reportMerit(merit)
     if (mallet.isVisible()) {
       mallet.trigger(() => fireImpact(strikePoint))
     } else {
@@ -169,12 +197,15 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     const dx = event.clientX - downX
     const dy = event.clientY - downY
     downId = null
+    if (!interactive) {
+      return
+    }
     if (dx * dx + dy * dy > TAP_MOVE_PX * TAP_MOVE_PX) {
       return
     }
     const hit = hitTarget(event.clientX, event.clientY)
     if (hit) {
-      strikeAt(hit)
+      strikeAt(hit, true)
     }
   }
 
@@ -182,19 +213,24 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   canvas.addEventListener('pointerup', onPointerUp)
   window.addEventListener('resize', resize)
 
-  adapter.onPause(() => {
+  bridge.lifecycle.onPause(() => {
     running = false
+    sound.pause()
   })
-  adapter.onResume(() => {
+  bridge.lifecycle.onResume(() => {
     running = true
     lastTime = performance.now()
+    if (!bridge.audio.isMuted()) {
+      sound.resume()
+    }
   })
 
   const tick = (now: number) => {
     const dt = Math.min(0.033, (now - lastTime) / 1000)
     lastTime = now
-    if (running) {
+    if (running && bridge.lifecycle.isRunning()) {
       rig.controls.update()
+      rig.applyBreathing((now - started) / 1000, demoMotion)
       strike.update(dt)
       mallet.update(dt, (now - started) / 1000)
       host.update(dt, (now - started) / 1000)
@@ -223,6 +259,27 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     setDrawerOpen: (open) => {
       rig.setDrawerOpen(open)
     },
+    setPaused: (paused) => {
+      running = !paused
+      if (paused) {
+        sound.pause()
+      } else {
+        lastTime = performance.now()
+      }
+    },
+    setInteractive: (enabled) => {
+      interactive = enabled
+      rig.setOrbitEnabled(enabled)
+    },
+    setDemoMotion: (enabled) => {
+      demoMotion = enabled
+    },
+    setMuted: (muted) => {
+      sound.setMuted(muted)
+    },
+    unlockAudio: () => {
+      sound.unlock()
+    },
     resetView: () => {
       const info = getArtStyleInfo(host.activeStyleId)
       const quat = info.view.modelQuaternion
@@ -237,7 +294,12 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       rig.reset()
     },
     previewStrike: () => {
-      strikeAt(strikePoint.set(0, 0.72, 0.12))
+      strikeAt(strikePoint.set(0, 0.72, 0.12), false)
+    },
+    strikeAtClient: (clientX, clientY) => {
+      const hit = hitTarget(clientX, clientY) ?? strikePoint.set(0, 0.72, 0.12)
+      strikeAt(hit, true)
+      return true
     },
     holdStrike: (progress) => {
       mallet.holdAt(progress)
@@ -245,6 +307,39 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     getStyleId: () => host.activeStyleId,
     getSubPaletteId: () => host.activeSubPaletteId,
     getMalletId: () => mallet.getMalletId(),
+    getMerit: () => merit,
+    getBest: () => best,
+    setMerit: (count) => {
+      merit = Math.max(0, Math.floor(count))
+      best = Math.max(best, merit)
+      onMerit(merit)
+    },
+    getSaveState: () => ({
+      merit,
+      best,
+      style: host.activeStyleId,
+      palette: host.activeSubPaletteId,
+      mallet: mallet.getMalletId(),
+    }),
+    applySaveState: (state) => {
+      if (state.style) {
+        applyPresentation(state.style, state.palette)
+      } else if (state.palette) {
+        host.setSubPalette(state.palette)
+      }
+      if (state.mallet) {
+        applyMallet(state.mallet)
+      }
+      if (typeof state.best === 'number') {
+        best = Math.max(best, state.best)
+      }
+      if (typeof state.merit === 'number') {
+        merit = Math.max(0, Math.floor(state.merit))
+        best = Math.max(best, merit)
+        onMerit(merit)
+      }
+    },
+    getAudioHeartbeat: () => sound.getHeartbeat(),
     dispose: () => {
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerup', onPointerUp)

@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "title": "3D 木鱼",
+    "desc": "轻点木鱼积攒功德，拖动可旋转观赏。",
+    "hint": "轻点敲击",
+    "howto": [
+      "轻点木鱼即可敲击并累积功德",
+      "拖动画面可三百六十度旋转",
+      "打开底部面板可切换画风与木棒"
+    ],
+    "tags": ["休闲", "禅意"]
+  },
+  "ui": {
+    "title": "3D 木鱼",
+    "hint": "拖动 360° 旋转 · 轻点敲击",
+    "merit": "功德",
+    "meritPop": "功德 +1",
+    "switchStyle": "切换风格",
+    "autoRotate": "自动旋转",
+    "resetView": "重置视角",
+    "controls": "木鱼控制",
+    "canvasLabel": "3D 木鱼",
+    "drawerLabel": "画风选择",
+    "drawerKicker": "画风图鉴",
+    "drawerTitle": "选择风格与配色",
+    "drawerClose": "收起",
+    "drawerCloseAria": "收起画风面板",
+    "stylesLabel": "画风",
+    "paletteKicker": "当前风格配色",
+    "paletteLabel": "配色",
+    "malletKicker": "木棒",
+    "malletLabel": "木棒",
+    "loading": "正在请出木鱼…",
+    "loadError": "木鱼加载失败",
+    "styles": {
+      "cel-botw": {
+        "name": "旷野赛璐璐",
+        "vibe": "二阶赛璐璐",
+        "description": "二阶赛璐璐与金色轮廓光",
+        "palettes": {
+          "templeWood": "神庙古木",
+          "championCeladon": "英杰青瓷",
+          "shrineGold": "古神庙金"
+        }
+      },
+      "sumi-okami": {
+        "name": "水墨写意",
+        "vibe": "浮世绘水墨",
+        "description": "宣纸纤维与松烟墨线",
+        "palettes": {
+          "washiPineSoot": "宣纸松烟",
+          "vermilionSeal": "朱砂赤印",
+          "celadonMist": "青岚墨韵"
+        }
+      },
+      "pixel-stardew": {
+        "name": "田园像素",
+        "vibe": "十六位像素",
+        "description": "低分辨率像素与抖动色阶",
+        "palettes": {
+          "harvestWheat": "丰收麦田",
+          "harborGlow": "夜港微光",
+          "winterBlank": "冬日留白"
+        }
+      },
+      "studio-pbr": {
+        "name": "写实光影",
+        "vibe": "写实光影",
+        "description": "工作室光照与木石金属",
+        "palettes": {
+          "rosewood": "檀木",
+          "jade": "白玉",
+          "gold": "鎏金"
+        }
+      }
+    },
+    "mallets": {
+      "classic-cloth": {
+        "name": "经典包布槌",
+        "description": "细柄包布圆头，软弹回震"
+      },
+      "minimal-wood": {
+        "name": "极简一体棒",
+        "description": "车旋一体，腕击干脆"
+      },
+      "jade-tassel": {
+        "name": "玉环流苏槌",
+        "description": "玉环铜箍，流苏随击摆动"
+      },
+      "style-trail": {
+        "name": "风格光效槌",
+        "description": "符文光带与随画风变化的挥击轨迹"
+      },
+      "none": {
+        "name": "隐藏木棒",
+        "description": "只看木鱼本身"
+      }
+    }
+  }
+}

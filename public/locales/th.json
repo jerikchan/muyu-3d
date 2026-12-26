@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "3D Wooden Fish",
+    "desc": "Tap the wooden fish to gather merit.",
+    "hint": "Tap to strike",
+    "howto": [
+      "Tap the wooden fish to gain merit",
+      "Drag to rotate the view",
+      "Open the panel to change style"
+    ],
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
+  }
+}
