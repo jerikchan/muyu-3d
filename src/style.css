@@ -216,6 +216,51 @@ body,
     0 3px 12px rgba(72, 42, 16, 0.38);
 }
 
+:root[data-style="journey-light"] .blessing-float {
+  color: var(--merit-pop);
+  letter-spacing: 0.2em;
+  text-shadow:
+    0 0 12px rgba(255, 214, 160, 0.7),
+    0 2px 0 rgba(74, 42, 28, 0.22);
+}
+
+:root[data-style="gris-watercolor"] .blessing-float {
+  color: var(--merit-pop);
+  font-family: "Songti SC", "Noto Serif SC", serif;
+  letter-spacing: 0.18em;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 14px rgba(66, 74, 86, 0.22);
+}
+
+:root[data-style="ori-luminous"] .blessing-float {
+  color: var(--merit-pop);
+  letter-spacing: 0.16em;
+  text-shadow:
+    0 0 12px rgba(240, 184, 90, 0.75),
+    0 0 22px rgba(142, 196, 220, 0.35);
+}
+
+:root[data-style="obra-dinn-1bit"] .blessing-float {
+  color: var(--merit-pop);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow:
+    1px 0 0 currentColor,
+    -1px 0 0 currentColor,
+    0 1px 0 currentColor,
+    0 -1px 0 currentColor;
+}
+
+:root[data-style="hades-impasto"] .blessing-float {
+  color: var(--merit-pop);
+  letter-spacing: 0.14em;
+  text-shadow:
+    0 0 10px rgba(232, 169, 75, 0.55),
+    0 2px 0 rgba(20, 10, 8, 0.45);
+}
+
 .toast {
   position: absolute;
   left: 50%;
@@ -465,6 +510,7 @@ body,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 14px;
+  min-width: 0;
 }
 
 .style-card {
@@ -501,6 +547,10 @@ body,
 .style-card-name {
   font-size: 15px;
   letter-spacing: 0.08em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .style-card-tag {
@@ -685,20 +735,33 @@ body,
   .style-cards {
     display: flex;
     overflow-x: auto;
+    overflow-y: hidden;
     gap: 8px;
-    padding-bottom: 4px;
+    padding-bottom: 6px;
     scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .style-card {
-    flex: 0 0 46%;
+    flex: 0 0 42%;
+    min-width: 132px;
     scroll-snap-align: start;
   }
 }
 
 @media (min-width: 521px) {
   .style-cards {
-    max-height: 280px;
-    overflow: auto;
+    max-height: min(42vh, 320px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: 721px) {
+  .style-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: none;
   }
 }

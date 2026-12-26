@@ -1,4 +1,9 @@
 import { createCelBotwStyle } from './celBotw'
+import { createGrisWatercolorStyle } from './grisWatercolor'
+import { createHadesImpastoStyle } from './hadesImpasto'
+import { createJourneyLightStyle } from './journeyLight'
+import { createObraDinn1BitStyle } from './obraDinn1bit'
+import { createOriLuminousStyle } from './oriLuminous'
 import { createPixelStardewStyle } from './pixelStardew'
 import { createStudioPbrStyle } from './studioPbr'
 import { createSumiOkamiStyle } from './sumiOkami'
@@ -13,12 +18,22 @@ const celInfo = createCelBotwStyle()
 const sumiInfo = createSumiOkamiStyle()
 const pixelInfo = createPixelStardewStyle()
 const studioInfo = createStudioPbrStyle()
+const journeyInfo = createJourneyLightStyle()
+const grisInfo = createGrisWatercolorStyle()
+const oriInfo = createOriLuminousStyle()
+const obraInfo = createObraDinn1BitStyle()
+const hadesInfo = createHadesImpastoStyle()
 
 const REGISTERED: RegisteredStyle[] = [
   { info: celInfo, create: createCelBotwStyle },
   { info: sumiInfo, create: createSumiOkamiStyle },
   { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },
+  { info: journeyInfo, create: createJourneyLightStyle },
+  { info: grisInfo, create: createGrisWatercolorStyle },
+  { info: oriInfo, create: createOriLuminousStyle },
+  { info: obraInfo, create: createObraDinn1BitStyle },
+  { info: hadesInfo, create: createHadesImpastoStyle },
 ]
 
 export const DEFAULT_STYLE_ID = 'cel-botw'

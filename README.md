@@ -34,7 +34,7 @@ npm run generate:model
 npm run dev
 ```
 
-可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。`merit=100` 仅在显式传入时覆盖当前功德，便于核对连敲挂机的锁定与解锁状态，不会改写本地存档。
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。新增画风同样走查询参数，例如 `?style=journey-light`、`?style=gris-watercolor`、`?style=ori-luminous`、`?style=obra-dinn-1bit`、`?style=hades-impasto`。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。`merit=100` 仅在显式传入时覆盖当前功德，便于核对连敲挂机的锁定与解锁状态，不会改写本地存档。
 
 ## 画风插件
 
@@ -132,6 +132,11 @@ const REGISTERED = [
   { info: sumiInfo, create: createSumiOkamiStyle },
   { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },
+  { info: journeyInfo, create: createJourneyLightStyle },
+  { info: grisInfo, create: createGrisWatercolorStyle },
+  { info: oriInfo, create: createOriLuminousStyle },
+  { info: obraInfo, create: createObraDinn1BitStyle },
+  { info: hadesInfo, create: createHadesImpastoStyle },
   { info: inkInfo, create: createInkWashStyle },
 ]
 ```
@@ -144,6 +149,11 @@ const REGISTERED = [
 - `sumi-okami` 水墨写意：粗细随视角和噪声变化的松烟墨线、宣纸纤维、远山淡墨与风纹。敲击出现朱砂印环与天青风旋。配色为宣纸松烟、朱砂赤印、青岚墨韵。出图时叠加全幅宣纸纤维。
 - `pixel-stardew` 田园像素：把场景渲到短边约 240px 的低分辨率目标，再用 `NearestFilter` 放大，并做色阶量化与 4×4 Bayer 抖动。配色为丰收麦田、夜港微光、冬日留白。切回其他画风时关闭该像素化通道。
 - `studio-pbr` 写实 PBR：工作室光照与檀木、白玉、鎏金。
+- `journey-light` 风之旅人：暖金沙丘薄雾、丝绸哑光与金色轮廓光。配色为晨沙金晖、暮色朱砂、圣山暮雪。
+- `gris-watercolor` 格里斯水彩：棉纸留白、湿画水彩晕染与极细几何线。配色为蔷薇水色、澄青几何、暮灰留白。
+- `ori-luminous` 奥日微光：青绿密林、体积光束、灵火轮廓与萤火微粒。配色为灵林微光、萤火秘境、幽蓝深潭。
+- `obra-dinn-1bit` 奥伯拉丁：全幅 8×8 Bayer 1-Bit 点阵抖动。配色为经典羊皮纸、琥珀终端、复古青磷。
+- `hades-impasto` 哈迪斯厚涂：美漫重黑影、硬边描线与猩红/金/翠轮廓光。配色为冥府猩红、冥河翠焰、奥林金辉。
 
 ## 界面
 
