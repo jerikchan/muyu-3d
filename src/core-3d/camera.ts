@@ -6,14 +6,17 @@ export interface OrbitRig {
   camera: THREE.PerspectiveCamera
   controls: OrbitControls
   setView: (view: StyleView) => void
+  setContentBounds: (box: THREE.Box3 | null) => void
   setDrawerOpen: (open: boolean) => void
   reset: () => void
   resize: () => void
   dispose: () => void
 }
 
-const FISH_FRAME_WIDTH = 2.18
-const PORTRAIT_WIDTH_FILL = 0.72
+const FALLBACK_FRAME_WIDTH = 3.6
+const FALLBACK_FRAME_HEIGHT = 2.7
+const DESKTOP_FILL = 0.7
+const PORTRAIT_FILL = 0.84
 
 const FALLBACK_VIEW: StyleView = {
   fov: 35.5,
@@ -22,7 +25,7 @@ const FALLBACK_VIEW: StyleView = {
 }
 
 export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
-  const camera = new THREE.PerspectiveCamera(FALLBACK_VIEW.fov, 1, 0.1, 40)
+  const camera = new THREE.PerspectiveCamera(FALLBACK_VIEW.fov, 1, 0.1, 60)
   camera.position.set(...FALLBACK_VIEW.position)
 
   const controls = new OrbitControls(camera, canvas)
@@ -30,7 +33,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
   controls.dampingFactor = 0.065
   controls.enablePan = false
   controls.minDistance = 2.15
-  controls.maxDistance = 9.4
+  controls.maxDistance = 22
   controls.minPolarAngle = 0.04
   controls.maxPolarAngle = Math.PI - 0.04
   controls.autoRotate = false
@@ -40,6 +43,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
 
   let activeView: StyleView = FALLBACK_VIEW
   let drawerOpen = false
+  let contentBounds: THREE.Box3 | null = null
 
   const frameDefault = () => {
     const width = canvas.clientWidth || window.innerWidth
@@ -48,24 +52,34 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     camera.fov = activeView.fov
     camera.aspect = aspect
 
-    const target = new THREE.Vector3(...activeView.target)
-    const offset = new THREE.Vector3(...activeView.position).sub(target)
+    const target = contentBounds
+      ? contentBounds.getCenter(new THREE.Vector3())
+      : new THREE.Vector3(...activeView.target)
+    target.y -= contentBounds ? 0.08 : 0
+
+    const size = contentBounds
+      ? contentBounds.getSize(new THREE.Vector3())
+      : new THREE.Vector3(FALLBACK_FRAME_WIDTH, FALLBACK_FRAME_HEIGHT, 2)
+    const frameWidth = Math.max(size.x, 2.2) * 1.12
+    const frameHeight = Math.max(size.y, 2.0) * 1.2
+
+    const offset = new THREE.Vector3(...activeView.position).sub(new THREE.Vector3(...activeView.target))
     let distance = offset.length()
-    if (aspect < 1) {
-      const vFov = THREE.MathUtils.degToRad(camera.fov)
-      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
-      const fitDistance = FISH_FRAME_WIDTH / PORTRAIT_WIDTH_FILL / (2 * Math.tan(hFov / 2))
-      distance = Math.max(distance, fitDistance)
-      if (drawerOpen) {
-        distance *= 1.08
-      }
+    const vFov = THREE.MathUtils.degToRad(camera.fov)
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
+    const fill = aspect < 1 ? PORTRAIT_FILL : DESKTOP_FILL
+    const fitWidth = frameWidth / fill / (2 * Math.tan(hFov / 2))
+    const fitHeight = frameHeight / fill / (2 * Math.tan(vFov / 2))
+    distance = Math.max(distance, fitWidth, fitHeight)
+    if (drawerOpen && aspect < 1) {
+      distance *= 1.08
     }
     offset.setLength(distance)
 
     camera.position.copy(target).add(offset)
     controls.target.copy(target)
     controls.minDistance = Math.min(2.4, distance * 0.55)
-    controls.maxDistance = Math.max(7.2, distance * 1.45)
+    controls.maxDistance = Math.max(22, distance * 1.45)
     controls.update()
 
     if (drawerOpen && aspect < 1) {
@@ -89,6 +103,11 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     frameDefault()
   }
 
+  const setContentBounds = (box: THREE.Box3 | null) => {
+    contentBounds = box ? box.clone() : null
+    frameDefault()
+  }
+
   const setDrawerOpen = (open: boolean) => {
     drawerOpen = open
     frameDefault()
@@ -100,6 +119,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     camera,
     controls,
     setView,
+    setContentBounds,
     setDrawerOpen,
     reset,
     resize,

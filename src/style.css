@@ -424,6 +424,10 @@ body,
   border-color: var(--gold);
 }
 
+.chip.mallet {
+  font-size: 12px;
+}
+
 .chip-dots {
   display: inline-flex;
   gap: 3px;

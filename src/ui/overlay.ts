@@ -1,3 +1,4 @@
+import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
 import {
   DEFAULT_STYLE_ID,
   getArtStyleInfo,
@@ -11,6 +12,7 @@ export interface OverlayHandlers {
   onReset: () => void
   onStyle: (id: string) => void
   onSubPalette: (id: string) => void
+  onMallet: (id: MalletId) => void
   onDrawerChange?: (open: boolean) => void
 }
 
@@ -18,6 +20,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
   setMerit: (count: number) => void
   hideLoader: () => void
   syncStyle: (styleId: string, subPaletteId: string) => void
+  syncMallet: (malletId: MalletId) => void
   openDrawer: () => void
   closeDrawer: () => void
 } {
@@ -32,6 +35,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
   const pillLabel = document.querySelector<HTMLElement>('#pill-label')
   const styleCards = document.querySelector<HTMLElement>('#style-cards')
   const paletteGroup = document.querySelector<HTMLElement>('#palette-switcher')
+  const malletGroup = document.querySelector<HTMLElement>('#mallet-switcher')
   const drawer = document.querySelector<HTMLElement>('#style-drawer')
   const backdrop = document.querySelector<HTMLElement>('#style-drawer-backdrop')
   const closeBtn = document.querySelector<HTMLButtonElement>('#drawer-close')
@@ -49,6 +53,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
     !pillLabel ||
     !styleCards ||
     !paletteGroup ||
+    !malletGroup ||
     !drawer ||
     !backdrop ||
     !closeBtn ||
@@ -138,6 +143,27 @@ export function bindOverlay(handlers: OverlayHandlers): {
       paletteGroup.append(button)
     }
   }
+
+  for (const mallet of listMallets()) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'chip mallet'
+    button.dataset.mallet = mallet.id
+    button.textContent = mallet.name
+    button.title = mallet.description
+    button.addEventListener('click', () => {
+      handlers.onMallet(mallet.id)
+    })
+    malletGroup.append(button)
+  }
+
+  const syncMallet = (malletId: MalletId) => {
+    for (const chip of malletGroup.querySelectorAll<HTMLButtonElement>('.chip.mallet')) {
+      chip.classList.toggle('is-active', chip.dataset.mallet === malletId)
+    }
+  }
+
+  syncMallet(DEFAULT_MALLET_ID)
 
   for (const style of listArtStyles()) {
     const card = document.createElement('button')
@@ -251,6 +277,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
       loader.classList.add('is-done')
     },
     syncStyle,
+    syncMallet,
     openDrawer: () => setDrawerOpen(true),
     closeDrawer: () => setDrawerOpen(false),
   }
