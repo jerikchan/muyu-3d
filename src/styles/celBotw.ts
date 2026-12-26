@@ -24,8 +24,8 @@ function paletteIndex(id: string): number {
 }
 
 function celDefaultQuaternion(): [number, number, number, number] {
-  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.30)
-  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.62)
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.24)
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.38)
   const quat = pitch.multiply(yaw)
   return [quat.x, quat.y, quat.z, quat.w]
 }

@@ -46,8 +46,8 @@ function paletteIndex(id: string): number {
 }
 
 function sumiQuaternion(): [number, number, number, number] {
-  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.28)
-  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.58)
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.20)
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.34)
   const quat = pitch.multiply(yaw)
   return [quat.x, quat.y, quat.z, quat.w]
 }

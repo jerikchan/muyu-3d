@@ -42,8 +42,8 @@ export function createStudioPbrStyle(): ArtStyleDefinition {
     },
     view: {
       fov: 38,
-      position: [2.08, 0.70, 2.78],
-      target: [0, 0.04, 0],
+      position: [1.62, 0.52, 3.22],
+      target: [0, 0.06, 0],
     },
     configureRenderer: (renderer) => {
       renderer.outputColorSpace = THREE.SRGBColorSpace
