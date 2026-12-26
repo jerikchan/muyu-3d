@@ -115,7 +115,8 @@ export class MalletRig {
 
   syncToFish(): void {
     this.root.position.copy(this.muyu.position)
-    this.root.quaternion.identity()
+    this.root.quaternion.copy(this.muyu.quaternion)
+    this.root.scale.set(1, 1, 1)
     this.root.updateMatrixWorld(true)
   }
 
@@ -210,9 +211,13 @@ export class MalletRig {
   }
 
   private measureFish(): void {
+    const savedQuat = this.muyu.quaternion.clone()
+    this.muyu.quaternion.identity()
     this.muyu.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(this.muyu)
     this.fishTop = box.max.y - this.muyu.position.y
+    this.muyu.quaternion.copy(savedQuat)
+    this.muyu.updateMatrixWorld(true)
     if (!Number.isFinite(this.fishTop)) {
       this.fishTop = 0.78
     }
@@ -223,23 +228,18 @@ export class MalletRig {
       return
     }
     this.measureFish()
-    const pommel = new THREE.Vector3(0.62, this.fishTop + 0.06, -0.26)
-    const hit = new THREE.Vector3(0.03, this.fishTop, 0.03)
-    let scale = 1
-    for (let i = 0; i < 3; i += 1) {
-      hit.y = this.fishTop + this.built.headRadius * scale * 0.8
-      scale = pommel.distanceTo(hit) / this.built.length
-    }
-    hit.y = this.fishTop + this.built.headRadius * scale * 0.8
-    const length = pommel.distanceTo(hit)
+    const length = this.built.length
+    const hit = new THREE.Vector3(0.04, this.fishTop + this.built.headRadius * 0.97, 0.14)
+    const pommelDir = new THREE.Vector3(0.94, 0.26, 0.04).normalize()
+    const pommel = hit.clone().addScaledVector(pommelDir, length)
     const rest = new THREE.Vector3(
-      0.18,
-      this.fishTop + this.built.headRadius * scale + 0.04 + this.built.feel.restLift,
-      -0.04,
+      0.16,
+      this.fishTop + this.built.headRadius + 0.06 + this.built.feel.restLift,
+      0.16,
     )
     rest.sub(pommel).normalize().multiplyScalar(length).add(pommel)
 
-    this.built.root.scale.setScalar(scale)
+    this.built.root.scale.setScalar(1)
     this.built.root.position.copy(pommel)
     this.built.swing.position.set(0, 0, 0)
     this.restQuat.copy(this.aim(pommel, rest))
@@ -333,7 +333,7 @@ export class MalletRig {
       this.trailPositions.shift()
     }
     const positions = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute
-    const width = this.styleId === 'sumi-okami' ? 0.045 : 0.028
+    const width = this.styleId === 'sumi-okami' ? 0.08 : 0.055
     for (let i = 0; i < TRAIL_SAMPLES; i += 1) {
       const sample = this.trailPositions[Math.min(i, this.trailPositions.length - 1)] ?? this.tmpHead
       const next =

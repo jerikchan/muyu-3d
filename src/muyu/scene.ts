@@ -60,6 +60,16 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   const started = performance.now()
   const strikePoint = new THREE.Vector3()
 
+  const frameScene = () => {
+    muyu.updateMatrixWorld(true)
+    mallet.syncToFish()
+    const box = new THREE.Box3().setFromObject(muyu)
+    if (mallet.isVisible()) {
+      box.union(new THREE.Box3().setFromObject(mallet.getRoot()))
+    }
+    rig.setContentBounds(box)
+  }
+
   const applyPresentation = (styleId: string, subPaletteId?: string) => {
     const info = getArtStyleInfo(styleId)
     host.apply(styleId, subPaletteId)
@@ -74,6 +84,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     mallet.syncToFish()
     host.setMalletRoot(mallet.getRoot())
     rig.setView(info.view)
+    frameScene()
     onStyleChange?.(host.activeStyleId, host.activeSubPaletteId)
   }
 
@@ -82,6 +93,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     mallet.setStyle(host.activeStyleId)
     mallet.syncToFish()
     host.setMalletRoot(mallet.getRoot())
+    frameScene()
     onMalletChange?.(id)
   }
 
@@ -90,7 +102,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
 
   const resize = () => {
     studio.resize()
-    rig.resize()
+    frameScene()
     host.resize()
   }
 
@@ -221,6 +233,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       }
       mallet.setStyle(host.activeStyleId)
       mallet.syncToFish()
+      frameScene()
       rig.reset()
     },
     previewStrike: () => {

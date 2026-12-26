@@ -68,15 +68,17 @@ export function taperedHandleProfile(
   grooves?: { start: number; end: number; count: number; depth: number },
 ): Array<[number, number]> {
   const points: Array<[number, number]> = []
+  const knob = Math.max(0.04, rPommel * 1.15)
   points.push([0.001, 0])
-  points.push([rPommel * 0.72, 0.012])
-  points.push([rPommel, 0.034])
-  points.push([rPommel * 0.92, 0.07])
+  points.push([rPommel * 0.72, knob * 0.28])
+  points.push([rPommel, knob * 0.72])
+  points.push([rPommel * 0.92, knob * 1.35])
 
-  const steps = 28
+  const startY = knob * 1.35
+  const steps = 36
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps
-    const y = 0.07 + (length - 0.07) * t
+    const y = startY + (length - startY) * t
     let radius = THREE.MathUtils.lerp(rPommel * 0.86, rNeck, t)
     if (grooves && y >= grooves.start && y <= grooves.end) {
       const u = (y - grooves.start) / Math.max(grooves.end - grooves.start, 0.001)

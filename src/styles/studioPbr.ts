@@ -41,8 +41,8 @@ export function createStudioPbrStyle(): ArtStyleDefinition {
       meritPop: '#a67c2d',
     },
     view: {
-      fov: 38,
-      position: [1.62, 0.52, 3.22],
+      fov: 35.5,
+      position: [0.22, 0.24, 4.15],
       target: [0, 0.06, 0],
     },
     configureRenderer: (renderer) => {

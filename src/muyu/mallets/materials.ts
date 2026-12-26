@@ -234,7 +234,7 @@ function makeShader(
       uLit: { value: colors.lit },
       uShd: { value: colors.shd },
       uInk: { value: colors.ink },
-      uOutline: { value: outline ? outlineWidth(look.styleId) : 0 },
+      uOutline: { value: outline ? outlineWidth(look.styleId) * 1.15 : 0 },
       uMode: { value: modeFor(look.styleId) },
       uGlow: { value: part === 'rune' ? 0.55 : 0 },
       uTime: { value: 0 },
