@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "title": "3D Wooden Fish",
+    "title": "Cyber Muyu · 3D Zen Wooden Fish",
     "desc": "Tap the wooden fish to gather merit, then drag to rotate.",
     "hint": "Tap to strike",
     "howto": [
@@ -14,7 +14,7 @@
     ]
   },
   "ui": {
-    "title": "3D Wooden Fish",
+    "title": "Cyber Muyu",
     "hint": "Drag to rotate · Tap to strike",
     "merit": "Merit",
     "meritPop": "Merit +1",
@@ -22,7 +22,7 @@
     "autoRotate": "Auto rotate",
     "resetView": "Reset view",
     "controls": "Wooden fish controls",
-    "canvasLabel": "3D Wooden Fish",
+    "canvasLabel": "Cyber Muyu",
     "drawerLabel": "Style picker",
     "drawerKicker": "Style atlas",
     "drawerTitle": "Choose a style and palette",

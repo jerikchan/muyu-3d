@@ -74,6 +74,17 @@ body,
   border: 0;
 }
 
+noscript section {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  padding: 32px 24px;
+  background: #f5e6c8;
+  color: #2a241c;
+  font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
 .hud-top {
   position: absolute;
   top: calc(14px + var(--safe-top));

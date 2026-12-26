@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://muyu-3d.pages.dev/sitemap.xml

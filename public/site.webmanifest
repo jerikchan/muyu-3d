@@ -1,0 +1,24 @@
+{
+  "name": "赛博木鱼",
+  "short_name": "赛博木鱼",
+  "description": "免费在线 3D 木鱼小游戏：360° 旋转、轻点敲击、21 套艺术风格、自定义祈福与沉浸禅修。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5E6C8",
+  "theme_color": "#F5E6C8",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
