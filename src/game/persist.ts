@@ -1,8 +1,10 @@
 import { safeLocalGet, safeLocalSet } from '../sdk-bridge/storage'
+import type { LocaleId } from '../sdk-bridge'
 
 const MERIT_KEY = 'muyu.merit'
 const BLESSING_KEY = 'muyu.blessing'
 const AUTOTAP_SPEED_KEY = 'muyu.autotapSpeed'
+const LOCALE_KEY = 'muyu.locale'
 
 export const DEFAULT_BLESSING = '功德 +1'
 export const BLESSING_MAX_CHARS = 16
@@ -122,6 +124,21 @@ export async function loadAutoTapSpeed(): Promise<AutoTapSpeedId> {
 
 export function saveAutoTapSpeed(id: AutoTapSpeedId): void {
   writeStorage(AUTOTAP_SPEED_KEY, id)
+}
+
+export function isLocaleId(value: string): value is LocaleId {
+  return value === 'zh-CN' || value === 'en'
+}
+
+export async function loadLocalePreference(): Promise<LocaleId | null> {
+  const raw = await readStorage(LOCALE_KEY)
+  return raw && isLocaleId(raw) ? raw : null
+}
+
+export function saveLocalePreference(locale: LocaleId): void {
+  void store.set(LOCALE_KEY, locale).catch(() => {
+    safeLocalSet(LOCALE_KEY, locale)
+  })
 }
 
 export function readMeritOverride(search = window.location.search): number | null {

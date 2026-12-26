@@ -1,4 +1,5 @@
-import { t } from '../i18n'
+import { getActiveLocale, t } from '../i18n'
+import type { LocaleId } from '../sdk-bridge'
 import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
 import {
   AUTOTAP_SPEEDS,
@@ -28,6 +29,7 @@ export interface OverlayHandlers {
   onMallet: (id: MalletId) => void
   onAutoTap: (enabled: boolean) => boolean
   onAutoTapSpeed: (id: AutoTapSpeedId) => void
+  onLocale?: (locale: LocaleId) => void
   onDrawerChange?: (open: boolean) => void
 }
 
@@ -79,6 +81,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const autoTapToggle = document.querySelector<HTMLButtonElement>('#autotap-toggle')
   const autoTapSpeeds = document.querySelector<HTMLElement>('#autotap-speeds')
   const autoTapQuick = document.querySelector<HTMLButtonElement>('#autotap-quick')
+  const localeBtn = document.querySelector<HTMLButtonElement>('#btn-locale')
   const toast = document.querySelector<HTMLElement>('#toast')
   const demoTap = document.querySelector<HTMLElement>('#demo-tap')
 
@@ -109,6 +112,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     !autoTapToggle ||
     !autoTapSpeeds ||
     !autoTapQuick ||
+    !localeBtn ||
     !toast ||
     !demoTap
   ) {
@@ -143,6 +147,25 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     return t(`ui.mallets.${id}.description`, info?.description ?? '')
   }
   const blessingLabel = (preset: string) => t(`ui.blessings.${preset}`, preset)
+  const isBlessingPreset = (text: string) =>
+    (BLESSING_PRESETS as readonly string[]).includes(text)
+  const displayBlessing = (text: string) => (isBlessingPreset(text) ? blessingLabel(text) : text)
+  const canonicalBlessing = (raw: string) => {
+    const trimmed = raw.trim()
+    for (const preset of BLESSING_PRESETS) {
+      if (trimmed === preset || trimmed === blessingLabel(preset)) {
+        return preset
+      }
+    }
+    return raw
+  }
+  const syncLocaleToggle = () => {
+    const locale = getActiveLocale()
+    localeBtn.setAttribute('aria-pressed', String(locale === 'en'))
+    for (const option of localeBtn.querySelectorAll<HTMLElement>('.locale-option')) {
+      option.classList.toggle('is-active', option.dataset.locale === locale)
+    }
+  }
   let toastTimer = 0
   let floatSerial = 0
 
@@ -256,21 +279,21 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const syncBlessingUi = () => {
     blessingInput.value = blessingText === DEFAULT_BLESSING && blessingInput.dataset.cleared === '1'
       ? ''
-      : blessingText
+      : displayBlessing(blessingText)
     for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
       chip.classList.toggle('is-active', chip.dataset.blessing === blessingText)
     }
   }
 
   const setBlessing = (raw: string, persist = true) => {
-    const clipped = clipBlessing(raw)
+    const clipped = clipBlessing(canonicalBlessing(raw))
     blessingText = normalizeBlessing(clipped)
     if (persist) {
       saveBlessing(blessingText)
     }
     blessingInput.dataset.cleared = clipped.trim() === '' ? '1' : '0'
     if (document.activeElement !== blessingInput) {
-      blessingInput.value = clipped.trim() === '' ? '' : blessingText
+      blessingInput.value = clipped.trim() === '' ? '' : displayBlessing(blessingText)
     } else if (blessingCharCount(blessingInput.value) > BLESSING_MAX_CHARS) {
       blessingInput.value = clipped
     }
@@ -287,15 +310,15 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     button.textContent = blessingLabel(preset)
     button.addEventListener('click', () => {
       blessingInput.dataset.cleared = '0'
-      blessingInput.value = preset
+      blessingInput.value = blessingLabel(preset)
       setBlessing(preset)
     })
     blessingPresets.append(button)
   }
 
   blessingInput.maxLength = BLESSING_MAX_CHARS * 2
-  blessingInput.placeholder = DEFAULT_BLESSING
-  blessingInput.value = blessingText
+  blessingInput.placeholder = displayBlessing(DEFAULT_BLESSING)
+  blessingInput.value = displayBlessing(blessingText)
   blessingInput.addEventListener('input', () => {
     const clipped = clipBlessing(blessingInput.value)
     if (clipped !== blessingInput.value) {
@@ -309,7 +332,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       setBlessing('')
       blessingInput.value = ''
     } else {
-      blessingInput.value = blessingText
+      blessingInput.value = displayBlessing(blessingText)
     }
   })
 
@@ -495,6 +518,10 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   immersiveRestoreBtn.addEventListener('click', () => {
     setImmersive(false)
   })
+  localeBtn.addEventListener('click', () => {
+    handlers.onLocale?.(getActiveLocale() === 'en' ? 'zh-CN' : 'en')
+  })
+  syncLocaleToggle()
 
   const scrollActiveCard = () => {
     const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
@@ -543,7 +570,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     floatSerial += 1
     const node = document.createElement('div')
     node.className = 'blessing-float'
-    node.textContent = blessingText
+    node.textContent = displayBlessing(blessingText)
     const lanes = [-118, 104, -62, 78, -148, 42, 132, -28]
     const lane = lanes[(floatSerial - 1) % lanes.length]
     const jitterX = lane + (Math.random() - 0.5) * 14
@@ -597,7 +624,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     hydratePersist: (blessing, speed) => {
       blessingText = blessing
       autoTapSpeed = speed
-      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      blessingInput.placeholder = t('ui.meritPop', displayBlessing(DEFAULT_BLESSING))
       syncBlessingUi()
       syncAutoTapUi()
     },
@@ -624,9 +651,13 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
           chip.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
         }
       }
-      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      blessingInput.placeholder = t('ui.meritPop', displayBlessing(DEFAULT_BLESSING))
+      if (document.activeElement !== blessingInput) {
+        syncBlessingUi()
+      }
       syncStyle(currentStyleId, currentPaletteId)
       syncAutoTapUi()
+      syncLocaleToggle()
     },
     showDemoTap: () => {
       demoTap.hidden = false

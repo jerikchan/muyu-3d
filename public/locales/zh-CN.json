@@ -269,6 +269,7 @@
         "description": "只看木鱼本身"
       }
     },
+    "localeToggle": "切换语言",
     "immersive": "沉浸模式",
     "immersiveExit": "退出沉浸模式",
     "blessingKicker": "祈福文案",

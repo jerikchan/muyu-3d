@@ -12,11 +12,13 @@ export {
   isAutoTapSpeedId,
   loadAutoTapSpeed,
   loadBlessing,
+  loadLocalePreference,
   loadMerit,
   normalizeBlessing,
   readMeritOverride,
   saveAutoTapSpeed,
   saveBlessing,
+  saveLocalePreference,
   saveMerit,
   setPersistWritesEnabled,
 } from './persist'

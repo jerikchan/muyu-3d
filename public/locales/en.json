@@ -269,6 +269,7 @@
         "description": "Show only the wooden fish"
       }
     },
+    "localeToggle": "Switch language",
     "immersive": "Immersive mode",
     "immersiveExit": "Exit immersive mode",
     "blessingKicker": "Blessing text",
