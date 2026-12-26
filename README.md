@@ -33,7 +33,7 @@ npm run generate:model
 npm run dev
 ```
 
-可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。新增画风同样走查询参数，例如 `?style=journey-light`、`?style=gris-watercolor`、`?style=ori-luminous`、`?style=obra-dinn-1bit`、`?style=hades-impasto`。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉，`immersive=1` 会进入沉浸模式。新增画风同样走查询参数，例如 `?style=journey-light`、`?style=gris-watercolor`、`?style=ori-luminous`、`?style=obra-dinn-1bit`、`?style=hades-impasto`。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。
 
 ## 画风插件
 
@@ -156,7 +156,7 @@ const REGISTERED = [
 
 ## 界面
 
-默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
+默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转、重置视角和沉浸模式。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒），以及沉浸模式入口。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。进入沉浸模式后，标题、功德卡、风格胶囊和底部按钮会淡出，轻点敲击与拖动旋转仍可用；右下角半透明按钮或 Escape 可恢复完整界面。
 
 ## 平台桩
 
