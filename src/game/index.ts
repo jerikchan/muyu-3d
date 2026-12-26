@@ -6,6 +6,7 @@ export {
   DEFAULT_AUTOTAP_SPEED,
   DEFAULT_BLESSING,
   autoTapIntervalMs,
+  bindPersistStore,
   blessingCharCount,
   clipBlessing,
   isAutoTapSpeedId,
@@ -17,6 +18,7 @@ export {
   saveAutoTapSpeed,
   saveBlessing,
   saveMerit,
+  setPersistWritesEnabled,
 } from './persist'
 export type { AutoTapSpeedId } from './persist'
 export { AutoTapLoop } from './autotap'

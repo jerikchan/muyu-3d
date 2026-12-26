@@ -1,3 +1,5 @@
+import { safeLocalGet, safeLocalSet } from '../sdk-bridge/storage'
+
 const MERIT_KEY = 'muyu.merit'
 const BLESSING_KEY = 'muyu.blessing'
 const AUTOTAP_SPEED_KEY = 'muyu.autotapSpeed'
@@ -25,6 +27,31 @@ export type AutoTapSpeedId = (typeof AUTOTAP_SPEEDS)[number]['id']
 
 export const DEFAULT_AUTOTAP_SPEED: AutoTapSpeedId = 'zen'
 
+export interface PersistStore {
+  get(key: string): Promise<string | null>
+  set(key: string, value: string): Promise<boolean>
+}
+
+const localStore: PersistStore = {
+  async get(key) {
+    return safeLocalGet(key)
+  },
+  async set(key, value) {
+    return safeLocalSet(key, value)
+  },
+}
+
+let store: PersistStore = localStore
+let writesEnabled = true
+
+export function bindPersistStore(next: PersistStore): void {
+  store = next
+}
+
+export function setPersistWritesEnabled(enabled: boolean): void {
+  writesEnabled = enabled
+}
+
 export function isAutoTapSpeedId(value: string): value is AutoTapSpeedId {
   return AUTOTAP_SPEEDS.some((item) => item.id === value)
 }
@@ -46,24 +73,25 @@ export function normalizeBlessing(text: string): string {
   return clipped.length > 0 ? clipped : DEFAULT_BLESSING
 }
 
-function readStorage(key: string): string | null {
+async function readStorage(key: string): Promise<string | null> {
   try {
-    return window.localStorage.getItem(key)
+    return await store.get(key)
   } catch {
-    return null
+    return safeLocalGet(key)
   }
 }
 
 function writeStorage(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value)
-  } catch {
-    // Private mode or blocked storage should not break tapping.
+  if (!writesEnabled) {
+    return
   }
+  void store.set(key, value).catch(() => {
+    safeLocalSet(key, value)
+  })
 }
 
-export function loadMerit(): number {
-  const raw = readStorage(MERIT_KEY)
+export async function loadMerit(): Promise<number> {
+  const raw = await readStorage(MERIT_KEY)
   if (raw === null) {
     return 0
   }
@@ -78,8 +106,8 @@ export function saveMerit(count: number): void {
   writeStorage(MERIT_KEY, String(Math.max(0, Math.floor(count))))
 }
 
-export function loadBlessing(): string {
-  const raw = readStorage(BLESSING_KEY)
+export async function loadBlessing(): Promise<string> {
+  const raw = await readStorage(BLESSING_KEY)
   return raw === null ? DEFAULT_BLESSING : normalizeBlessing(raw)
 }
 
@@ -87,8 +115,8 @@ export function saveBlessing(text: string): void {
   writeStorage(BLESSING_KEY, normalizeBlessing(text))
 }
 
-export function loadAutoTapSpeed(): AutoTapSpeedId {
-  const raw = readStorage(AUTOTAP_SPEED_KEY)
+export async function loadAutoTapSpeed(): Promise<AutoTapSpeedId> {
+  const raw = await readStorage(AUTOTAP_SPEED_KEY)
   return raw && isAutoTapSpeedId(raw) ? raw : DEFAULT_AUTOTAP_SPEED
 }
 

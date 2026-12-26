@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "Peixe de madeira 3D",
+    "desc": "Toque o peixe de madeira para juntar merito.",
+    "hint": "Toque para bater",
+    "howto": [
+      "Toque o peixe de madeira para ganhar merito",
+      "Arraste para girar a visao",
+      "Abra o painel para mudar o estilo"
+    ],
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
+  }
+}

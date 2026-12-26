@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
 import {
   AUTOTAP_SPEEDS,
@@ -7,8 +8,6 @@ import {
   DEFAULT_BLESSING,
   blessingCharCount,
   clipBlessing,
-  loadAutoTapSpeed,
-  loadBlessing,
   normalizeBlessing,
   saveBlessing,
   type AutoTapSpeedId,
@@ -44,6 +43,10 @@ export interface OverlayApi {
   enterImmersive: () => void
   exitImmersive: () => void
   getBlessing: () => string
+  hydratePersist: (blessing: string, speed: AutoTapSpeedId) => void
+  setChromeVisible: (visible: boolean) => void
+  refreshLocale: () => void
+  showDemoTap: () => void
 }
 
 const FLOAT_LIFE_MS = 4200
@@ -77,6 +80,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const autoTapSpeeds = document.querySelector<HTMLElement>('#autotap-speeds')
   const autoTapQuick = document.querySelector<HTMLButtonElement>('#autotap-quick')
   const toast = document.querySelector<HTMLElement>('#toast')
+  const demoTap = document.querySelector<HTMLElement>('#demo-tap')
 
   if (
     !merit ||
@@ -105,7 +109,8 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     !autoTapToggle ||
     !autoTapSpeeds ||
     !autoTapQuick ||
-    !toast
+    !toast ||
+    !demoTap
   ) {
     throw new Error('Overlay markup is incomplete')
   }
@@ -117,8 +122,27 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   let dragDelta = 0
   let meritValue = 0
   let autoTapOn = false
-  let autoTapSpeed: AutoTapSpeedId = loadAutoTapSpeed()
-  let blessingText = loadBlessing()
+  let autoTapSpeed: AutoTapSpeedId = 'zen'
+  let blessingText = DEFAULT_BLESSING
+  let currentStyleId = DEFAULT_STYLE_ID
+  let currentPaletteId = getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette
+  let currentMalletId: MalletId = DEFAULT_MALLET_ID
+
+  const styleName = (id: string) => t(`ui.styles.${id}.name`, getArtStyleInfo(id).name)
+  const paletteName = (styleId: string, paletteId: string) => {
+    const style = getArtStyleInfo(styleId)
+    const palette = style.subPalettes.find((item) => item.id === paletteId)
+    return t(`ui.styles.${styleId}.palettes.${paletteId}`, palette?.name ?? paletteId)
+  }
+  const malletName = (id: MalletId) => {
+    const info = listMallets().find((item) => item.id === id)
+    return t(`ui.mallets.${id}.name`, info?.name ?? id)
+  }
+  const malletDesc = (id: MalletId) => {
+    const info = listMallets().find((item) => item.id === id)
+    return t(`ui.mallets.${id}.description`, info?.description ?? '')
+  }
+  const blessingLabel = (preset: string) => t(`ui.blessings.${preset}`, preset)
   let toastTimer = 0
   let floatSerial = 0
 
@@ -221,7 +245,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
         swatch.style.background = color
         dots.append(swatch)
       }
-      button.append(dots, document.createTextNode(palette.name))
+      button.append(dots, document.createTextNode(paletteName(styleId, palette.id)))
       button.addEventListener('click', () => {
         handlers.onSubPalette(palette.id)
       })
@@ -260,7 +284,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     button.type = 'button'
     button.className = 'chip blessing'
     button.dataset.blessing = preset
-    button.textContent = preset
+    button.textContent = blessingLabel(preset)
     button.addEventListener('click', () => {
       blessingInput.dataset.cleared = '0'
       blessingInput.value = preset
@@ -294,10 +318,10 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     button.type = 'button'
     button.className = 'chip autotap-speed'
     button.dataset.speed = speed.id
-    button.textContent = speed.name
+    button.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
     button.addEventListener('click', () => {
       if (meritValue < AUTOTAP_UNLOCK_MERIT) {
-        showToast(`连敲挂机将在功德超过 99 后解锁（当前 ${meritValue}/100）`)
+        showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
         return
       }
       autoTapSpeed = speed.id
@@ -315,15 +339,15 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     autoTapPanel.classList.toggle('is-active', open && autoTapOn)
     autoTapToggle.disabled = false
     autoTapToggle.setAttribute('aria-pressed', String(open && autoTapOn))
-    autoTapToggle.textContent = open ? (autoTapOn ? '连敲挂机 · 开' : '连敲挂机 · 关') : '连敲挂机 · 未解锁'
+    autoTapToggle.textContent = open ? (autoTapOn ? t('ui.autoTapOn', '连敲挂机 · 开') : t('ui.autoTapOff', '连敲挂机 · 关')) : t('ui.autoTapLocked', '连敲挂机 · 未解锁')
     autoTapStatus.textContent = open
       ? autoTapOn
-        ? '连敲中，按所选节奏自动敲击木鱼'
-        : '已解锁，可开启连敲挂机'
-      : `连敲挂机 · 功德 > 99 解锁 (当前 ${meritValue}/100)`
+        ? t('ui.autoTapRunning', '连敲中，按所选节奏自动敲击木鱼')
+        : t('ui.autoTapReady', '已解锁，可开启连敲挂机')
+      : t('ui.autoTapLockedStatus', '连敲挂机 · 功德 > 99 解锁 (当前 {n}/100)').replace('{n}', String(meritValue))
     autoTapQuick.hidden = !open
     autoTapQuick.setAttribute('aria-pressed', String(open && autoTapOn))
-    autoTapQuick.textContent = autoTapOn ? '连敲 · 开' : '连敲 · 关'
+    autoTapQuick.textContent = autoTapOn ? t('ui.autoTapQuickOn', '连敲 · 开') : t('ui.autoTapQuickOff', '连敲 · 关')
     autoTapQuick.classList.toggle('is-on', open && autoTapOn)
     for (const chip of autoTapSpeeds.querySelectorAll<HTMLButtonElement>('.chip.autotap-speed')) {
       chip.classList.toggle('is-active', chip.dataset.speed === autoTapSpeed)
@@ -333,7 +357,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   const requestAutoTap = (enabled: boolean) => {
     if (!unlocked()) {
-      showToast(`连敲挂机将在功德超过 99 后解锁（当前 ${meritValue}/100）`)
+      showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
       syncAutoTapUi()
       return
     }
@@ -348,56 +372,65 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     requestAutoTap(!autoTapOn)
   })
 
-  for (const mallet of listMallets()) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'chip mallet'
-    button.dataset.mallet = mallet.id
-    button.textContent = mallet.name
-    button.title = mallet.description
-    button.addEventListener('click', () => {
-      handlers.onMallet(mallet.id)
-    })
-    malletGroup.append(button)
+  const renderMallets = () => {
+    malletGroup.replaceChildren()
+    for (const mallet of listMallets()) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'chip mallet'
+      button.dataset.mallet = mallet.id
+      button.textContent = malletName(mallet.id)
+      button.title = malletDesc(mallet.id)
+      button.addEventListener('click', () => {
+        handlers.onMallet(mallet.id)
+      })
+      malletGroup.append(button)
+    }
+    syncMallet(currentMalletId)
   }
 
   const syncMallet = (malletId: MalletId) => {
+    currentMalletId = malletId
     for (const chip of malletGroup.querySelectorAll<HTMLButtonElement>('.chip.mallet')) {
       chip.classList.toggle('is-active', chip.dataset.mallet === malletId)
     }
   }
 
-  syncMallet(DEFAULT_MALLET_ID)
+  const renderStyleCards = () => {
+    styleCards.replaceChildren()
+    for (const style of listArtStyles()) {
+      const card = document.createElement('button')
+      card.type = 'button'
+      card.className = 'style-card'
+      card.dataset.style = style.id
+      card.setAttribute('role', 'option')
+      const strip = document.createElement('span')
+      strip.className = 'style-strip'
+      const colors = style.paletteStrip ?? style.subPalettes.map((item) => item.swatch)
+      for (const color of colors.slice(0, 4)) {
+        const band = document.createElement('span')
+        band.style.background = color
+        strip.append(band)
+      }
+      const name = document.createElement('span')
+      name.className = 'style-card-name'
+      name.textContent = styleName(style.id)
+      const tag = document.createElement('span')
+      tag.className = 'style-card-tag'
+      tag.textContent = t(`ui.styles.${style.id}.vibe`, style.vibeTag ?? style.description.slice(0, 6))
+      card.append(strip, name, tag)
+      card.title = t(`ui.styles.${style.id}.description`, style.description)
+      card.addEventListener('click', () => {
+        handlers.onStyle(style.id)
+      })
+      styleCards.append(card)
+    }
+  }
+
+  renderMallets()
   syncBlessingUi()
   syncAutoTapUi()
-
-  for (const style of listArtStyles()) {
-    const card = document.createElement('button')
-    card.type = 'button'
-    card.className = 'style-card'
-    card.dataset.style = style.id
-    card.setAttribute('role', 'option')
-    const strip = document.createElement('span')
-    strip.className = 'style-strip'
-    const colors = style.paletteStrip ?? style.subPalettes.map((item) => item.swatch)
-    for (const color of colors.slice(0, 4)) {
-      const band = document.createElement('span')
-      band.style.background = color
-      strip.append(band)
-    }
-    const name = document.createElement('span')
-    name.className = 'style-card-name'
-    name.textContent = style.name
-    const tag = document.createElement('span')
-    tag.className = 'style-card-tag'
-    tag.textContent = style.vibeTag ?? style.description.slice(0, 6)
-    card.append(strip, name, tag)
-    card.title = style.description
-    card.addEventListener('click', () => {
-      handlers.onStyle(style.id)
-    })
-    styleCards.append(card)
-  }
+  renderStyleCards()
 
   pill.addEventListener('click', () => {
     setDrawerOpen(!drawerOpen)
@@ -478,6 +511,8 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   }
 
   const syncStyle = (styleId: string, subPaletteId: string) => {
+    currentStyleId = styleId
+    currentPaletteId = subPaletteId
     const style = getArtStyleInfo(styleId)
     const palette =
       style.subPalettes.find((item) => item.id === subPaletteId) ??
@@ -486,7 +521,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const presentation = resolveStylePresentation(style, palette.id)
     applyTheme(presentation.theme, presentation.tone)
     document.documentElement.dataset.style = styleId
-    pillLabel.textContent = `${style.name} · ${palette.name}`
+    pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`
     renderSwatch(pillSwatch, style.paletteStrip ?? palette.colors ?? [palette.swatch])
     for (const card of styleCards.querySelectorAll<HTMLButtonElement>('.style-card')) {
       const active = card.dataset.style === styleId
@@ -537,7 +572,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
         window.setTimeout(() => merit.classList.remove('is-pulse'), 180)
       }
       if (!options?.silent && previous < AUTOTAP_UNLOCK_MERIT && count >= AUTOTAP_UNLOCK_MERIT) {
-        showToast('✨ 已解锁「连敲挂机」')
+        showToast(t('ui.autoTapUnlocked', '✨ 已解锁「连敲挂机」'))
       }
       if (count < AUTOTAP_UNLOCK_MERIT && autoTapOn) {
         autoTapOn = false
@@ -559,5 +594,49 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     enterImmersive: () => setImmersive(true),
     exitImmersive: () => setImmersive(false),
     getBlessing: () => blessingText,
+    hydratePersist: (blessing, speed) => {
+      blessingText = blessing
+      autoTapSpeed = speed
+      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      syncBlessingUi()
+      syncAutoTapUi()
+    },
+    setChromeVisible: (visible) => {
+      document.body.classList.toggle('chrome-hidden', !visible)
+      if (!visible) {
+        setDrawerOpen(false)
+        setImmersive(false)
+      }
+    },
+    refreshLocale: () => {
+      renderStyleCards()
+      renderMallets()
+      for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
+        const preset = chip.dataset.blessing
+        if (preset) {
+          chip.textContent = blessingLabel(preset)
+        }
+      }
+      for (const chip of autoTapSpeeds.querySelectorAll<HTMLButtonElement>('.chip.autotap-speed')) {
+        const id = chip.dataset.speed
+        const speed = AUTOTAP_SPEEDS.find((item) => item.id === id)
+        if (speed) {
+          chip.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
+        }
+      }
+      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      syncStyle(currentStyleId, currentPaletteId)
+      syncAutoTapUi()
+    },
+    showDemoTap: () => {
+      demoTap.hidden = false
+      demoTap.classList.remove('is-on')
+      void demoTap.offsetWidth
+      demoTap.classList.add('is-on')
+      window.setTimeout(() => {
+        demoTap.classList.remove('is-on')
+        demoTap.hidden = true
+      }, 280)
+    },
   }
 }

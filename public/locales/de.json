@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "3D Holzfisch",
+    "desc": "Tippe auf den Holzfisch und sammle Verdienst.",
+    "hint": "Tippen zum Schlag",
+    "howto": [
+      "Tippe auf den Holzfisch fuer Verdienst",
+      "Ziehe, um die Ansicht zu drehen",
+      "Oeffne das Feld fuer den Stilwechsel"
+    ],
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
+  }
+}

@@ -8,6 +8,8 @@ export interface OrbitRig {
   setView: (view: StyleView) => void
   setContentBounds: (box: THREE.Box3 | null) => void
   setDrawerOpen: (open: boolean) => void
+  setOrbitEnabled: (enabled: boolean) => void
+  applyBreathing: (elapsed: number, enabled: boolean) => void
   reset: () => void
   resize: () => void
   dispose: () => void
@@ -113,6 +115,20 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     frameDefault()
   }
 
+  const setOrbitEnabled = (enabled: boolean) => {
+    controls.enabled = enabled
+    controls.enableRotate = enabled
+  }
+
+  const applyBreathing = (elapsed: number, enabled: boolean) => {
+    if (!enabled) {
+      return
+    }
+    camera.position.y += Math.sin(elapsed * 0.85) * 0.018
+    camera.position.x += Math.cos(elapsed * 0.52) * 0.012
+    camera.lookAt(controls.target)
+  }
+
   resize()
 
   return {
@@ -121,6 +137,8 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     setView,
     setContentBounds,
     setDrawerOpen,
+    setOrbitEnabled,
+    applyBreathing,
     reset,
     resize,
     dispose: () => {

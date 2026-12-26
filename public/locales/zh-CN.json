@@ -1,0 +1,304 @@
+{
+  "_meta": {
+    "title": "3D 木鱼",
+    "desc": "轻点木鱼积攒功德，拖动可旋转观赏。",
+    "hint": "轻点敲击",
+    "howto": [
+      "轻点木鱼即可敲击并累积功德",
+      "拖动画面可三百六十度旋转",
+      "打开底部面板可切换画风与木棒"
+    ],
+    "tags": [
+      "休闲",
+      "禅意"
+    ]
+  },
+  "ui": {
+    "title": "3D 木鱼",
+    "hint": "拖动 360° 旋转 · 轻点敲击",
+    "merit": "功德",
+    "meritPop": "功德 +1",
+    "switchStyle": "切换风格",
+    "autoRotate": "自动旋转",
+    "resetView": "重置视角",
+    "controls": "木鱼控制",
+    "canvasLabel": "3D 木鱼",
+    "drawerLabel": "画风选择",
+    "drawerKicker": "画风图鉴",
+    "drawerTitle": "选择风格与配色",
+    "drawerClose": "收起",
+    "drawerCloseAria": "收起画风面板",
+    "stylesLabel": "画风",
+    "paletteKicker": "当前风格配色",
+    "paletteLabel": "配色",
+    "malletKicker": "木棒",
+    "malletLabel": "木棒",
+    "loading": "正在请出木鱼…",
+    "loadError": "木鱼加载失败",
+    "styles": {
+      "cel-botw": {
+        "name": "旷野赛璐璐",
+        "vibe": "二阶赛璐璐",
+        "description": "二阶赛璐璐与金色轮廓光",
+        "palettes": {
+          "templeWood": "神庙古木",
+          "championCeladon": "英杰青瓷",
+          "shrineGold": "古神庙金"
+        }
+      },
+      "sumi-okami": {
+        "name": "水墨写意",
+        "vibe": "浮世绘水墨",
+        "description": "宣纸纤维与松烟墨线",
+        "palettes": {
+          "washiPineSoot": "宣纸松烟",
+          "vermilionSeal": "朱砂赤印",
+          "celadonMist": "青岚墨韵"
+        }
+      },
+      "pixel-stardew": {
+        "name": "田园像素",
+        "vibe": "十六位像素",
+        "description": "低分辨率像素与抖动色阶",
+        "palettes": {
+          "harvestWheat": "丰收麦田",
+          "harborGlow": "夜港微光",
+          "winterBlank": "冬日留白"
+        }
+      },
+      "studio-pbr": {
+        "name": "写实光影",
+        "vibe": "写实光影",
+        "description": "工作室光照与木石金属",
+        "palettes": {
+          "rosewood": "檀木",
+          "jade": "白玉",
+          "gold": "鎏金"
+        }
+      },
+      "octopath-hd2d": {
+        "name": "歧路旅人2",
+        "vibe": "HD-2D 景深",
+        "description": "歧路旅人2式 HD-2D 像素、暖金体积光与移轴景深",
+        "palettes": {
+          "lanternGold": "灯火金",
+          "harborSlate": "湖影青",
+          "duskSepia": "暮霭棕"
+        }
+      },
+      "persona5-pop": {
+        "name": "女神异闻录5",
+        "vibe": "波普漫画",
+        "description": "女神异闻录5式怪盗红黑纸白撞色、半调网点与速度线",
+        "palettes": {
+          "phantomRed": "怪盗红",
+          "inkPaper": "墨纸黑白",
+          "rosePop": "玫瑰粉"
+        }
+      },
+      "cuphead-rubber-hose": {
+        "name": "茶杯头",
+        "vibe": "橡皮管老动画",
+        "description": "茶杯头式 1930 年代橡皮管赛璐璐、粗墨线与暖水彩远景",
+        "palettes": {
+          "cupRed": "茶杯红",
+          "inkwellBlue": "墨水蓝",
+          "celCream": "胶片米"
+        }
+      },
+      "disco-oil": {
+        "name": "极乐迪斯科",
+        "vibe": "表现主义油画",
+        "description": "极乐迪斯科式刮刀油画厚涂、亚麻画布与海雾钠灯",
+        "palettes": {
+          "martinaiseFog": "海雾蓝",
+          "revacholRust": "铁锈红",
+          "sodiumLamp": "灯晕黄"
+        }
+      },
+      "limbo-monochrome": {
+        "name": "地狱边境",
+        "vibe": "黑白剪影",
+        "description": "地狱边境式四阶黑白剪影、逆光银雾与重度暗角",
+        "palettes": {
+          "fogWhite": "雾白",
+          "charcoal": "炭灰",
+          "mistGrey": "雾灰"
+        }
+      },
+      "ori-luminous": {
+        "name": "奥日微光",
+        "vibe": "发光手绘",
+        "description": "奥日式发光手绘密林、体积光束与灵火轮廓",
+        "palettes": {
+          "spiritGrove": "灵林微光",
+          "fireflyHollow": "萤火秘境",
+          "abyssPool": "幽蓝深潭"
+        }
+      },
+      "monument-isometric": {
+        "name": "纪念碑谷",
+        "vibe": "等距极简建筑",
+        "description": "纪念碑谷式马卡龙色块、三阶平面光与几何阶梯背景",
+        "palettes": {
+          "coralArch": "珊瑚粉",
+          "aegeanTeal": "瓷海青",
+          "twilightLilac": "暮空紫"
+        }
+      },
+      "hades-impasto": {
+        "name": "哈迪斯厚涂",
+        "vibe": "美漫厚涂",
+        "description": "哈迪斯式美漫重黑影、硬边描线与冥府撞色轮廓光",
+        "palettes": {
+          "styxCrimson": "冥府猩红",
+          "tartarusJade": "冥河翠焰",
+          "olympusGold": "奥林金辉"
+        }
+      },
+      "hollow-knight-gothic": {
+        "name": "空洞骑士",
+        "vibe": "手绘暗黑哥特",
+        "description": "空洞骑士式手绘暗黑哥特、冷靛洞穴雾与暖橙点光",
+        "palettes": {
+          "soulIvory": "魂火白",
+          "cityRain": "泪城蓝",
+          "infectionAmber": "感染橙"
+        }
+      },
+      "darkest-etching": {
+        "name": "暗黑地牢",
+        "vibe": "哥特钢笔版画",
+        "description": "暗黑地牢式哥特钢笔版画、重黑排线与猩红火炬",
+        "palettes": {
+          "parchmentBone": "枯骨米",
+          "rustedIron": "铁锈褐",
+          "afflictionRed": "圣焰红"
+        }
+      },
+      "borderlands-comic": {
+        "name": "无主之地3",
+        "vibe": "粗线排线漫画",
+        "description": "无主之地3式粗黑描边、阴影排线与黄红青撞色",
+        "palettes": {
+          "vaultGold": "秘藏黄",
+          "sirenCyan": "霓虹青",
+          "psychoRed": "涂鸦红"
+        }
+      },
+      "gris-watercolor": {
+        "name": "格里斯水彩",
+        "vibe": "通透水彩",
+        "description": "格里斯式通透水彩、极细几何线与棉纸留白",
+        "palettes": {
+          "roseWash": "蔷薇水色",
+          "tealGeo": "澄青几何",
+          "duskPaper": "暮灰留白"
+        }
+      },
+      "obra-dinn-1bit": {
+        "name": "奥伯拉丁",
+        "vibe": "1-Bit 点阵",
+        "description": "奥伯拉丁式 1-Bit 双色点阵抖动与锐利剪影",
+        "palettes": {
+          "parchment": "经典羊皮纸",
+          "amberTerm": "琥珀终端",
+          "greenPhosphor": "复古青磷"
+        }
+      },
+      "minecraft-voxel": {
+        "name": "我的世界",
+        "vibe": "方块体素",
+        "description": "我的世界式 16×16 方块体素、阶梯光影与火把暖光",
+        "palettes": {
+          "grassBlock": "草方块",
+          "netherTorch": "下界火把",
+          "enchantPurple": "附魔紫"
+        }
+      },
+      "firewatch-lowpoly": {
+        "name": "看火人",
+        "vibe": "暖调低多边形",
+        "description": "看火人式暖调低多边形、丝网山脊与琥珀落日薄雾",
+        "palettes": {
+          "sunsetGold": "落日金",
+          "wildfire": "林火橘",
+          "duskPlum": "暮霭绛"
+        }
+      },
+      "journey-light": {
+        "name": "风之旅人",
+        "vibe": "极简光影",
+        "description": "风之旅人式极简沙丘光影、暖金逆光与猩红围巾符文",
+        "palettes": {
+          "dawnSand": "晨沙金晖",
+          "duskCinnabar": "暮色朱砂",
+          "peakSnow": "圣山暮雪"
+        }
+      },
+      "little-nightmares-clay": {
+        "name": "小小梦魇2",
+        "vibe": "暗黑微缩定格",
+        "description": "小小梦魇2式暗黑微缩定格、黏土哑光与顶光黄衣点睛",
+        "palettes": {
+          "raincoatYellow": "雨衣黄",
+          "signalStatic": "静电蓝",
+          "atticShadow": "暗室黑"
+        }
+      }
+    },
+    "mallets": {
+      "classic-cloth": {
+        "name": "经典包布槌",
+        "description": "细柄包布圆头，软弹回震"
+      },
+      "minimal-wood": {
+        "name": "极简一体棒",
+        "description": "车旋一体，腕击干脆"
+      },
+      "jade-tassel": {
+        "name": "玉环流苏槌",
+        "description": "玉环铜箍，流苏随击摆动"
+      },
+      "style-trail": {
+        "name": "风格光效槌",
+        "description": "符文光带与随画风变化的挥击轨迹"
+      },
+      "none": {
+        "name": "隐藏木棒",
+        "description": "只看木鱼本身"
+      }
+    },
+    "immersive": "沉浸模式",
+    "immersiveExit": "退出沉浸模式",
+    "blessingKicker": "祈福文案",
+    "blessingPresets": "祈福预设",
+    "blessingCustom": "自定义祈福文案",
+    "autoTapKicker": "连敲挂机",
+    "autoTapSpeeds": "连敲节奏",
+    "viewKicker": "观看",
+    "autoTapOn": "连敲挂机 · 开",
+    "autoTapOff": "连敲挂机 · 关",
+    "autoTapLocked": "连敲挂机 · 未解锁",
+    "autoTapRunning": "连敲中，按所选节奏自动敲击木鱼",
+    "autoTapReady": "已解锁，可开启连敲挂机",
+    "autoTapLockedStatus": "连敲挂机 · 功德 > 99 解锁 (当前 {n}/100)",
+    "autoTapLockedToast": "连敲挂机将在功德超过 99 后解锁（当前 {n}/100）",
+    "autoTapUnlocked": "已解锁连敲挂机",
+    "autoTapQuickOn": "连敲 · 开",
+    "autoTapQuickOff": "连敲 · 关",
+    "autoTapSpeed": {
+      "calm": "舒缓",
+      "zen": "禅意",
+      "swift": "极速"
+    },
+    "blessings": {
+      "功德 +1": "功德 +1",
+      "暴富 +1": "暴富 +1",
+      "平安喜乐": "平安喜乐",
+      "烦恼 -1": "烦恼 -1",
+      "心想事成": "心想事成",
+      "好运 +1": "好运 +1"
+    }
+  }
+}

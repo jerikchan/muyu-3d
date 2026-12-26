@@ -1,21 +1,59 @@
 export class MuyuSound {
   private context: AudioContext | null = null
   private unlocked = false
+  private muted = false
 
   unlock(): void {
-    if (this.unlocked) {
-      return
-    }
     const context = this.ensureContext()
-    if (context.state === 'suspended') {
+    if (!this.muted && context.state === 'suspended') {
       void context.resume()
     }
     this.unlocked = true
   }
 
+  setMuted(muted: boolean): void {
+    this.muted = muted
+    if (!this.context) {
+      return
+    }
+    if (muted) {
+      void this.context.suspend()
+    } else if (this.unlocked) {
+      void this.context.resume()
+    }
+  }
+
+  pause(): void {
+    if (this.context && this.context.state === 'running') {
+      void this.context.suspend()
+    }
+  }
+
+  resume(): void {
+    if (!this.muted && this.context && this.context.state === 'suspended') {
+      void this.context.resume()
+    }
+  }
+
+  getHeartbeat(): 'none' | 'suspended' | 'running' {
+    if (!this.context) {
+      return 'none'
+    }
+    if (this.muted || this.context.state !== 'running') {
+      return 'suspended'
+    }
+    return 'running'
+  }
+
   play(): void {
+    if (this.muted) {
+      return
+    }
     this.unlock()
     const context = this.ensureContext()
+    if (context.state !== 'running') {
+      return
+    }
     const now = context.currentTime
 
     const noise = context.createBufferSource()

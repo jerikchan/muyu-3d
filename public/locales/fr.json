@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "Poisson de bois 3D",
+    "desc": "Touchez le poisson de bois pour gagner du merite.",
+    "hint": "Touchez pour frapper",
+    "howto": [
+      "Touchez le poisson de bois pour gagner du merite",
+      "Faites glisser pour tourner la vue",
+      "Ouvrez le panneau pour changer de style"
+    ],
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
+  }
+}

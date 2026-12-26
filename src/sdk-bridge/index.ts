@@ -1,24 +1,37 @@
-import { createDouyinDetailAdapter } from './douyin-detail'
-import { createDouyinFeedAdapter } from './douyin-feed'
-import type { PlatformAdapter, PlatformMode } from './types'
-import { createWebAdapter } from './web'
+import type { PlatformBridge, PlatformId } from './types'
 
-export type { PlatformAdapter, PlatformMode } from './types'
+export type {
+  AudioHeartbeat,
+  HeartbeatState,
+  LocaleId,
+  PlatformBridge,
+  PlatformCapability,
+  PlatformId,
+  SafeArea,
+  SceneMode,
+  TakeoverTap,
+} from './types'
+export { emptySafeArea, isDemoScene, isInteractiveScene, normalizeLocale } from './types'
 
-export function detectPlatformMode(search = window.location.search): PlatformMode {
-  const mode = new URLSearchParams(search).get('mode')
-  if (mode === 'douyin-feed' || mode === 'douyin-detail') {
-    return mode
-  }
-  return 'web'
+const BUILD_PLATFORM: PlatformId =
+  import.meta.env.VITE_PLATFORM === 'taptap-play' ||
+  import.meta.env.VITE_PLATFORM === 'douyin-xiaozhan'
+    ? import.meta.env.VITE_PLATFORM
+    : 'web'
+
+export function detectPlatformId(): PlatformId {
+  return BUILD_PLATFORM
 }
 
-export function createPlatformAdapter(mode = detectPlatformMode()): PlatformAdapter {
-  if (mode === 'douyin-feed') {
-    return createDouyinFeedAdapter()
+export async function createPlatformBridge(): Promise<PlatformBridge> {
+  if (BUILD_PLATFORM === 'taptap-play') {
+    const { createTapTapPlayBridge } = await import('./taptap-play')
+    return createTapTapPlayBridge()
   }
-  if (mode === 'douyin-detail') {
-    return createDouyinDetailAdapter()
+  if (BUILD_PLATFORM === 'douyin-xiaozhan') {
+    const { createDouyinXiaozhanBridge } = await import('./douyin-xiaozhan')
+    return createDouyinXiaozhanBridge()
   }
-  return createWebAdapter()
+  const { createWebBridge } = await import('./web')
+  return createWebBridge()
 }
