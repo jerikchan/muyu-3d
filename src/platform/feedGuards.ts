@@ -1,5 +1,9 @@
 export function installFeedGuards(): void {
   const block = (event: Event) => {
+    const target = event.target
+    if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable="true"]')) {
+      return
+    }
     event.preventDefault()
   }
   document.addEventListener('selectstart', block)

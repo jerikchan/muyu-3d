@@ -1,5 +1,5 @@
 export { createMuyuApp } from './scene'
-export type { MuyuApp, MuyuAppOptions, MuyuSaveState } from './scene'
+export type { MuyuApp, MuyuAppOptions, MuyuSaveState, StrikeFeedback } from './scene'
 export { loadMuyuModel } from './loadMuyu'
 export { DEFAULT_MALLET_ID, isMalletId, listMallets } from './mallets'
 export type { MalletId } from './mallets'

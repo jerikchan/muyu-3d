@@ -1,4 +1,12 @@
 import './style.css'
+import {
+  bindPersistStore,
+  loadAutoTapSpeed,
+  loadBlessing,
+  loadMerit,
+  readMeritOverride,
+  setPersistWritesEnabled,
+} from './game'
 import { applyDomI18n, loadLocale, t } from './i18n'
 import { createMuyuApp, isMalletId, type MuyuApp, type MuyuSaveState } from './muyu'
 import { applySafeAreaVars, installFeedGuards } from './platform/feedGuards'
@@ -19,8 +27,7 @@ function parseSave(raw: string | null): Partial<MuyuSaveState> | null {
     return null
   }
   try {
-    const parsed = JSON.parse(raw) as Partial<MuyuSaveState>
-    return parsed
+    return JSON.parse(raw) as Partial<MuyuSaveState>
   } catch {
     return null
   }
@@ -33,6 +40,8 @@ function serializeSave(state: MuyuSaveState): Record<string, string> {
     style: state.style,
     palette: state.palette,
     mallet: state.mallet,
+    blessing: state.blessing ?? '',
+    autoTapSpeed: state.autoTapSpeed ?? 'zen',
     snapshot: JSON.stringify(state),
   }
 }
@@ -47,11 +56,20 @@ async function boot(): Promise<void> {
 
   const bridge = await createPlatformBridge()
   await bridge.init()
+  bindPersistStore(bridge.storage)
   applySafeAreaVars(bridge.viewport.getSafeArea())
   bridge.viewport.onSafeAreaChange(applySafeAreaVars)
 
   await loadLocale(bridge.i18n.getLocale())
   applyDomI18n()
+
+  const params = new URLSearchParams(window.location.search)
+  const meritOverride = readMeritOverride(window.location.search)
+  const savedMerit = await loadMerit()
+  const savedBlessing = await loadBlessing()
+  const savedSpeed = await loadAutoTapSpeed()
+  const packed = parseSave(await bridge.storage.get(SAVE_KEY))
+  const snapshot = packed ?? parseSave(await bridge.storage.get('snapshot'))
 
   let app: MuyuApp | null = null
   let persistEnabled = false
@@ -78,8 +96,14 @@ async function boot(): Promise<void> {
       }
       void persistHuman()
     },
+    onAutoTap: (enabled) => app?.setAutoTap(enabled) ?? false,
+    onAutoTapSpeed: (id) => {
+      app?.setAutoTapSpeed(id)
+      void persistHuman()
+    },
     onDrawerChange: (open) => app?.setDrawerOpen(open),
   })
+  overlay.hydratePersist(snapshot?.blessing || savedBlessing, snapshot?.autoTapSpeed ?? savedSpeed)
 
   const persistHuman = async () => {
     if (!app || !persistEnabled) {
@@ -89,7 +113,10 @@ async function boot(): Promise<void> {
     if (isDemoScene(scene)) {
       return
     }
-    const state = app.getSaveState()
+    const state = {
+      ...app.getSaveState(),
+      blessing: overlay.getBlessing(),
+    }
     humanSave = state
     await bridge.storage.saveAll(serializeSave(state))
     await bridge.storage.set(SAVE_KEY, JSON.stringify(state))
@@ -126,10 +153,14 @@ async function boot(): Promise<void> {
       return
     }
     persistEnabled = false
+    setPersistWritesEnabled(false)
+    app.setPersistMerit(false)
     overlay.setChromeVisible(false)
     overlay.closeDrawer()
+    overlay.exitImmersive()
     app.setInteractive(false)
     app.setDemoMotion(true)
+    app.setAutoTap(false)
     app.setMerit(0)
     personalScore = 0
     const loop = () => {
@@ -147,20 +178,22 @@ async function boot(): Promise<void> {
 
   const enterPlay = (scene: SceneMode) => {
     stopDemo()
-    persistEnabled = scene !== 'feed'
+    persistEnabled = true
+    setPersistWritesEnabled(true)
+    app?.setPersistMerit(meritOverride === null)
     overlay.setChromeVisible(scene !== 'feed')
     app?.setInteractive(true)
     app?.setDemoMotion(false)
-    if (scene === 'feed') {
-      app?.setInteractive(true)
-    }
   }
 
   const applyScene = (scene: SceneMode) => {
     document.body.dataset.scene = scene
     if (isDemoScene(scene)) {
       if (app && persistEnabled) {
-        humanSave = app.getSaveState()
+        humanSave = {
+          ...app.getSaveState(),
+          blessing: overlay.getBlessing(),
+        }
         void bridge.storage.saveAll(serializeSave(humanSave))
       }
       startDemo()
@@ -168,53 +201,63 @@ async function boot(): Promise<void> {
     }
     enterPlay(scene)
     if (scene === 'play' && humanSave && app) {
-      app.applySaveState({
-        style: humanSave.style,
-        palette: humanSave.palette,
-        mallet: humanSave.mallet,
-      })
+      app.applySaveState(humanSave)
+      if (humanSave.blessing) {
+        overlay.hydratePersist(humanSave.blessing, humanSave.autoTapSpeed ?? savedSpeed)
+      }
     }
   }
+
+  const initialMerit =
+    meritOverride ??
+    (typeof snapshot?.merit === 'number' ? snapshot.merit : savedMerit)
 
   const modelUrl = `${import.meta.env.BASE_URL}models/muyu.glb`
   app = await createMuyuApp({
     canvas,
     modelUrl,
     bridge,
+    initialMerit: isInteractiveScene(bridge.lifecycle.getScene()) ? initialMerit : 0,
+    initialAutoTapSpeed: snapshot?.autoTapSpeed ?? savedSpeed,
+    persistMerit: meritOverride === null,
     onMerit: (count) => {
       overlay.setMerit(count)
       pushHeartbeat()
     },
+    onImpact: (feedback) => overlay.spawnBlessing(feedback.x, feedback.y),
     onHumanStrike: () => {
       personalScore += 1
       bridge.haptics.tap()
       bridge.telemetry.reportActivity()
       void persistHuman()
     },
+    onAutoTapChange: (enabled) => overlay.syncAutoTap(enabled),
     onStyleChange: (styleId, subPaletteId) => overlay.syncStyle(styleId, subPaletteId),
     onMalletChange: (malletId) => overlay.syncMallet(malletId),
   })
 
-  const packed = parseSave(await bridge.storage.get(SAVE_KEY))
-  const snapshot = packed ?? parseSave(await bridge.storage.get('snapshot'))
   if (snapshot) {
     humanSave = {
-      merit: Number(snapshot.merit) || 0,
-      best: Number(snapshot.best) || 0,
+      merit: Number(snapshot.merit) || initialMerit,
+      best: Number(snapshot.best) || initialMerit,
       style: snapshot.style ?? app.getStyleId(),
       palette: snapshot.palette ?? app.getSubPaletteId(),
       mallet: snapshot.mallet && isMalletId(snapshot.mallet) ? snapshot.mallet : app.getMalletId(),
+      blessing: snapshot.blessing || savedBlessing,
+      autoTapSpeed: snapshot.autoTapSpeed ?? savedSpeed,
     }
     app.applySaveState({
       style: humanSave.style,
       palette: humanSave.palette,
       mallet: humanSave.mallet,
       best: humanSave.best,
-      merit: isInteractiveScene(bridge.lifecycle.getScene()) ? humanSave.merit : 0,
+      autoTapSpeed: humanSave.autoTapSpeed,
+      merit: isInteractiveScene(bridge.lifecycle.getScene())
+        ? (meritOverride ?? humanSave.merit)
+        : 0,
     })
   }
 
-  const params = new URLSearchParams(window.location.search)
   const styleParam = params.get('style')
   const paletteParam = params.get('palette')
   const malletParam = params.get('mallet')
@@ -230,6 +273,8 @@ async function boot(): Promise<void> {
 
   overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
   overlay.syncMallet(app.getMalletId())
+  overlay.setMerit(app.getMerit(), { silent: true })
+  overlay.syncAutoTap(app.isAutoTapEnabled())
   overlay.hideLoader()
 
   const holdParam = params.get('holdStrike')
@@ -244,6 +289,10 @@ async function boot(): Promise<void> {
   if (params.get('cover') === '1') {
     document.body.classList.add('cover-shot')
     overlay.setChromeVisible(false)
+  }
+
+  if (params.get('immersive') === '1') {
+    overlay.enterImmersive()
   }
 
   app.setMuted(bridge.audio.isMuted())
@@ -263,6 +312,8 @@ async function boot(): Promise<void> {
   bridge.lifecycle.onTakeover((tap) => {
     applyScene('play')
     persistEnabled = true
+    setPersistWritesEnabled(true)
+    app?.setPersistMerit(meritOverride === null)
     personalScore = 0
     if (tap && app) {
       app.strikeAtClient(tap.x, tap.y)
@@ -296,7 +347,9 @@ async function boot(): Promise<void> {
   })
 
   applyScene(bridge.lifecycle.getScene())
-  persistEnabled = isInteractiveScene(bridge.lifecycle.getScene()) && bridge.lifecycle.getScene() !== 'feed'
+  persistEnabled = !isDemoScene(bridge.lifecycle.getScene())
+  setPersistWritesEnabled(persistEnabled)
+  app.setPersistMerit(persistEnabled && meritOverride === null)
 
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || !app) {

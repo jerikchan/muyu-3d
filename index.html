@@ -19,13 +19,19 @@
           <h1 data-i18n="ui.title">3D 木鱼</h1>
           <p data-i18n="ui.hint">拖动 360° 旋转 · 轻点敲击</p>
         </div>
-        <div class="merit" id="merit" aria-live="polite">
-          <span class="merit-label" data-i18n="ui.merit">功德</span>
-          <span class="merit-count" id="merit-count">0</span>
+        <div class="hud-merit-stack">
+          <div class="merit" id="merit" aria-live="polite">
+            <span class="merit-label" data-i18n="ui.merit">功德</span>
+            <span class="merit-count" id="merit-count">0</span>
+          </div>
+          <button type="button" class="autotap-quick" id="autotap-quick" hidden aria-pressed="false">
+            连敲 · 关
+          </button>
         </div>
       </header>
 
-      <div class="merit-pop" id="merit-pop" hidden data-i18n="ui.meritPop">功德 +1</div>
+      <div class="blessing-layer" id="blessing-layer" aria-hidden="true"></div>
+      <div class="toast" id="toast" hidden role="status"></div>
       <div class="demo-tap" id="demo-tap" hidden aria-hidden="true"></div>
 
       <nav class="hud-bottom" aria-label="木鱼控制" data-i18n-aria="ui.controls">
@@ -50,8 +56,21 @@
               <path d="M12 4.5v2.2M12 17.3v2.2M4.5 12h2.2M17.3 12h2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </button>
+          <button type="button" class="icon-btn" id="btn-immersive" aria-pressed="false" aria-label="沉浸模式" title="沉浸模式" data-i18n-aria="ui.immersive">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8.2 4.8H5.4A.6.6 0 0 0 4.8 5.4v2.8M15.8 4.8h2.8a.6.6 0 0 1 .6.6v2.8M8.2 19.2H5.4a.6.6 0 0 1-.6-.6v-2.8M15.8 19.2h2.8a.6.6 0 0 0 .6-.6v-2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+          </button>
         </div>
       </nav>
+
+      <button type="button" class="immersive-restore" id="btn-immersive-restore" aria-label="退出沉浸模式" title="退出沉浸模式" aria-hidden="true" tabindex="-1" data-i18n-aria="ui.immersiveExit">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2.8 12s3.4-6.2 9.2-6.2S21.2 12 21.2 12s-3.4 6.2-9.2 6.2S2.8 12 2.8 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+      </button>
 
       <div class="style-drawer-backdrop" id="style-drawer-backdrop" hidden></div>
       <aside class="style-drawer" id="style-drawer" hidden aria-label="画风选择" data-i18n-aria="ui.drawerLabel">
@@ -63,6 +82,29 @@
           </div>
           <button type="button" class="drawer-close" id="drawer-close" aria-label="收起画风面板" data-i18n="ui.drawerClose" data-i18n-aria="ui.drawerCloseAria">收起</button>
         </div>
+        <div class="palette-block blessing-block">
+          <p class="palette-kicker" data-i18n="ui.blessingKicker">祈福文案</p>
+          <div class="palette-row" id="blessing-presets" role="group" aria-label="祈福预设" data-i18n-aria="ui.blessingPresets"></div>
+          <label class="blessing-field">
+            <span class="sr-only" data-i18n="ui.blessingCustom">自定义祈福文案</span>
+            <input
+              id="blessing-input"
+              type="text"
+              maxlength="32"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="功德 +1"
+            />
+          </label>
+        </div>
+        <div class="palette-block autotap-panel is-locked" id="autotap-panel">
+          <p class="palette-kicker" data-i18n="ui.autoTapKicker">连敲挂机</p>
+          <p class="autotap-status" id="autotap-status">连敲挂机 · 功德 > 99 解锁 (当前 0/100)</p>
+          <button type="button" class="autotap-toggle" id="autotap-toggle" aria-pressed="false">
+            连敲挂机 · 未解锁
+          </button>
+          <div class="palette-row" id="autotap-speeds" role="group" aria-label="连敲节奏" data-i18n-aria="ui.autoTapSpeeds"></div>
+        </div>
         <div class="style-cards" id="style-cards" role="listbox" aria-label="画风" data-i18n-aria="ui.stylesLabel"></div>
         <div class="palette-block">
           <p class="palette-kicker" data-i18n="ui.paletteKicker">当前风格配色</p>
@@ -71,6 +113,14 @@
         <div class="palette-block">
           <p class="palette-kicker" data-i18n="ui.malletKicker">木棒</p>
           <div class="palette-row" id="mallet-switcher" role="group" aria-label="木棒" data-i18n-aria="ui.malletLabel"></div>
+        </div>
+        <div class="palette-block">
+          <p class="palette-kicker" data-i18n="ui.viewKicker">观看</p>
+          <div class="palette-row">
+            <button type="button" class="chip immersive-entry" id="btn-immersive-drawer" aria-label="沉浸模式" data-i18n="ui.immersive" data-i18n-aria="ui.immersive">
+              沉浸模式
+            </button>
+          </div>
         </div>
       </aside>
 

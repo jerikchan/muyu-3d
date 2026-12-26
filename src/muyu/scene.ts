@@ -1,11 +1,23 @@
 import * as THREE from 'three'
 import { MuyuSound } from '../audio'
 import { createOrbitRig, createStudioRenderer } from '../core-3d'
+import {
+  AutoTapLoop,
+  AUTOTAP_UNLOCK_MERIT,
+  saveAutoTapSpeed,
+  saveMerit,
+  type AutoTapSpeedId,
+} from '../game'
 import type { PlatformBridge } from '../sdk-bridge'
 import { DEFAULT_STYLE_ID, getArtStyleInfo, StyleHost } from '../styles'
 import { loadMuyuModel } from './loadMuyu'
 import { DEFAULT_MALLET_ID, MalletRig, type MalletId } from './mallets'
 import { StrikeAnimator } from './strike'
+
+export interface StrikeFeedback {
+  x: number
+  y: number
+}
 
 export interface MuyuSaveState {
   merit: number
@@ -13,6 +25,8 @@ export interface MuyuSaveState {
   style: string
   palette: string
   mallet: MalletId
+  blessing?: string
+  autoTapSpeed?: AutoTapSpeedId
 }
 
 export interface MuyuApp {
@@ -21,10 +35,13 @@ export interface MuyuApp {
   setMallet: (id: MalletId) => void
   setAutoRotate: (enabled: boolean) => void
   setDrawerOpen: (open: boolean) => void
+  setAutoTap: (enabled: boolean) => boolean
+  setAutoTapSpeed: (id: AutoTapSpeedId) => void
   setPaused: (paused: boolean) => void
   setInteractive: (enabled: boolean) => void
   setDemoMotion: (enabled: boolean) => void
   setMuted: (muted: boolean) => void
+  setPersistMerit: (enabled: boolean) => void
   unlockAudio: () => void
   resetView: () => void
   previewStrike: () => void
@@ -39,6 +56,8 @@ export interface MuyuApp {
   getSaveState: () => MuyuSaveState
   applySaveState: (state: Partial<MuyuSaveState>) => void
   getAudioHeartbeat: () => 'none' | 'suspended' | 'running'
+  isAutoTapEnabled: () => boolean
+  getAutoTapSpeed: () => AutoTapSpeedId
   dispose: () => void
 }
 
@@ -46,8 +65,13 @@ export interface MuyuAppOptions {
   canvas: HTMLCanvasElement
   modelUrl: string
   bridge: PlatformBridge
+  initialMerit?: number
+  initialAutoTapSpeed?: AutoTapSpeedId
+  persistMerit?: boolean
   onMerit: (count: number) => void
+  onImpact?: (feedback: StrikeFeedback) => void
   onHumanStrike?: () => void
+  onAutoTapChange?: (enabled: boolean) => void
   onStyleChange?: (styleId: string, subPaletteId: string) => void
   onMalletChange?: (malletId: MalletId) => void
 }
@@ -55,8 +79,18 @@ export interface MuyuAppOptions {
 const TAP_MOVE_PX = 6
 
 export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
-  const { canvas, modelUrl, bridge, onMerit, onHumanStrike, onStyleChange, onMalletChange } =
-    options
+  const {
+    canvas,
+    modelUrl,
+    bridge,
+    onMerit,
+    onImpact,
+    onHumanStrike,
+    onAutoTapChange,
+    onStyleChange,
+    onMalletChange,
+  } = options
+  let persistMerit = options.persistMerit !== false
   const scene = new THREE.Scene()
   const studio = createStudioRenderer(canvas)
   const rig = createOrbitRig(canvas)
@@ -76,8 +110,9 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   const mallet = new MalletRig({ scene, muyu })
   const raycaster = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
-  let merit = 0
-  let best = 0
+  const projected = new THREE.Vector3()
+  let merit = Math.max(0, Math.floor(options.initialMerit ?? 0))
+  let best = merit
   let running = true
   let interactive = true
   let demoMotion = false
@@ -152,6 +187,20 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     return hit?.point ?? null
   }
 
+  const projectFeedback = (): StrikeFeedback => {
+    const rect = canvas.getBoundingClientRect()
+    const box = new THREE.Box3().setFromObject(muyu)
+    box.getCenter(projected)
+    projected.y = box.max.y
+    projected.project(rig.camera)
+    const x = rect.left + (projected.x * 0.5 + 0.5) * rect.width
+    const y = rect.top + (-projected.y * 0.5 + 0.5) * rect.height - 92
+    return {
+      x: Math.min(rect.right - 48, Math.max(rect.left + 48, x)),
+      y: Math.min(rect.bottom - 120, Math.max(rect.top + 88, y)),
+    }
+  }
+
   const fireImpact = (point: THREE.Vector3) => {
     sound.play()
     strike.trigger()
@@ -164,19 +213,42 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     })
   }
 
+  const defaultStrikePoint = (): THREE.Vector3 => {
+    const box = new THREE.Box3().setFromObject(muyu)
+    const center = box.getCenter(new THREE.Vector3())
+    return new THREE.Vector3(center.x, box.max.y - 0.02, center.z + 0.06)
+  }
+
   const strikeAt = (point: THREE.Vector3, human: boolean) => {
     strikePoint.copy(point)
     merit += 1
     best = Math.max(best, merit)
+    if (persistMerit) {
+      saveMerit(merit)
+    }
     if (human) {
       onHumanStrike?.()
     }
     onMerit(merit)
+    onImpact?.(projectFeedback())
     if (mallet.isVisible()) {
       mallet.trigger(() => fireImpact(strikePoint))
     } else {
       fireImpact(strikePoint)
     }
+  }
+
+  const autoTap = new AutoTapLoop(() => {
+    if (merit < AUTOTAP_UNLOCK_MERIT) {
+      autoTap.setEnabled(false)
+      onAutoTapChange?.(false)
+      return
+    }
+    sound.unlock()
+    strikeAt(defaultStrikePoint(), false)
+  })
+  if (options.initialAutoTapSpeed) {
+    autoTap.setSpeed(options.initialAutoTapSpeed)
   }
 
   let downX = 0
@@ -216,10 +288,12 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   bridge.lifecycle.onPause(() => {
     running = false
     sound.pause()
+    autoTap.setPaused(true)
   })
   bridge.lifecycle.onResume(() => {
     running = true
     lastTime = performance.now()
+    autoTap.setPaused(false)
     if (!bridge.audio.isMuted()) {
       sound.resume()
     }
@@ -259,8 +333,28 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     setDrawerOpen: (open) => {
       rig.setDrawerOpen(open)
     },
+    setAutoTap: (enabled) => {
+      if (enabled && merit < AUTOTAP_UNLOCK_MERIT) {
+        autoTap.setEnabled(false)
+        onAutoTapChange?.(false)
+        return false
+      }
+      if (enabled) {
+        sound.unlock()
+      }
+      autoTap.setEnabled(enabled)
+      onAutoTapChange?.(autoTap.isEnabled())
+      return autoTap.isEnabled()
+    },
+    setAutoTapSpeed: (id) => {
+      autoTap.setSpeed(id)
+      if (persistMerit) {
+        saveAutoTapSpeed(id)
+      }
+    },
     setPaused: (paused) => {
       running = !paused
+      autoTap.setPaused(paused)
       if (paused) {
         sound.pause()
       } else {
@@ -273,9 +367,16 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     },
     setDemoMotion: (enabled) => {
       demoMotion = enabled
+      if (enabled) {
+        autoTap.setEnabled(false)
+        onAutoTapChange?.(false)
+      }
     },
     setMuted: (muted) => {
       sound.setMuted(muted)
+    },
+    setPersistMerit: (enabled) => {
+      persistMerit = enabled
     },
     unlockAudio: () => {
       sound.unlock()
@@ -294,10 +395,10 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       rig.reset()
     },
     previewStrike: () => {
-      strikeAt(strikePoint.set(0, 0.72, 0.12), false)
+      strikeAt(defaultStrikePoint(), false)
     },
     strikeAtClient: (clientX, clientY) => {
-      const hit = hitTarget(clientX, clientY) ?? strikePoint.set(0, 0.72, 0.12)
+      const hit = hitTarget(clientX, clientY) ?? defaultStrikePoint()
       strikeAt(hit, true)
       return true
     },
@@ -320,6 +421,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       style: host.activeStyleId,
       palette: host.activeSubPaletteId,
       mallet: mallet.getMalletId(),
+      autoTapSpeed: autoTap.getSpeed(),
     }),
     applySaveState: (state) => {
       if (state.style) {
@@ -329,6 +431,9 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       }
       if (state.mallet) {
         applyMallet(state.mallet)
+      }
+      if (state.autoTapSpeed) {
+        autoTap.setSpeed(state.autoTapSpeed)
       }
       if (typeof state.best === 'number') {
         best = Math.max(best, state.best)
@@ -340,10 +445,13 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       }
     },
     getAudioHeartbeat: () => sound.getHeartbeat(),
+    isAutoTapEnabled: () => autoTap.isEnabled(),
+    getAutoTapSpeed: () => autoTap.getSpeed(),
     dispose: () => {
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerup', onPointerUp)
       window.removeEventListener('resize', resize)
+      autoTap.dispose()
       mallet.dispose()
       host.dispose()
       rig.dispose()

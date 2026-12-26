@@ -1,6 +1,18 @@
 import { t } from '../i18n'
 import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
 import {
+  AUTOTAP_SPEEDS,
+  AUTOTAP_UNLOCK_MERIT,
+  BLESSING_MAX_CHARS,
+  BLESSING_PRESETS,
+  DEFAULT_BLESSING,
+  blessingCharCount,
+  clipBlessing,
+  normalizeBlessing,
+  saveBlessing,
+  type AutoTapSpeedId,
+} from '../game'
+import {
   DEFAULT_STYLE_ID,
   getArtStyleInfo,
   listArtStyles,
@@ -14,25 +26,41 @@ export interface OverlayHandlers {
   onStyle: (id: string) => void
   onSubPalette: (id: string) => void
   onMallet: (id: MalletId) => void
+  onAutoTap: (enabled: boolean) => boolean
+  onAutoTapSpeed: (id: AutoTapSpeedId) => void
   onDrawerChange?: (open: boolean) => void
 }
 
-export function bindOverlay(handlers: OverlayHandlers): {
-  setMerit: (count: number) => void
+export interface OverlayApi {
+  setMerit: (count: number, options?: { silent?: boolean }) => void
+  spawnBlessing: (x: number, y: number) => void
   hideLoader: () => void
   syncStyle: (styleId: string, subPaletteId: string) => void
   syncMallet: (malletId: MalletId) => void
+  syncAutoTap: (enabled: boolean) => void
   openDrawer: () => void
   closeDrawer: () => void
+  enterImmersive: () => void
+  exitImmersive: () => void
+  getBlessing: () => string
+  hydratePersist: (blessing: string, speed: AutoTapSpeedId) => void
   setChromeVisible: (visible: boolean) => void
   refreshLocale: () => void
   showDemoTap: () => void
-} {
+}
+
+const FLOAT_LIFE_MS = 4200
+const MAX_FLOATS = 10
+
+export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const merit = document.querySelector<HTMLElement>('#merit')
   const meritCount = document.querySelector<HTMLElement>('#merit-count')
-  const meritPop = document.querySelector<HTMLElement>('#merit-pop')
+  const blessingLayer = document.querySelector<HTMLElement>('#blessing-layer')
   const autoBtn = document.querySelector<HTMLButtonElement>('#btn-autorotate')
   const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
+  const immersiveBtn = document.querySelector<HTMLButtonElement>('#btn-immersive')
+  const immersiveDrawerBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-drawer')
+  const immersiveRestoreBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-restore')
   const loader = document.querySelector<HTMLElement>('#loader')
   const pill = document.querySelector<HTMLButtonElement>('#style-pill')
   const pillSwatch = document.querySelector<HTMLElement>('#pill-swatch')
@@ -44,15 +72,25 @@ export function bindOverlay(handlers: OverlayHandlers): {
   const backdrop = document.querySelector<HTMLElement>('#style-drawer-backdrop')
   const closeBtn = document.querySelector<HTMLButtonElement>('#drawer-close')
   const handle = document.querySelector<HTMLElement>('#drawer-handle')
-  const hudBottom = document.querySelector<HTMLElement>('.hud-bottom')
+  const blessingPresets = document.querySelector<HTMLElement>('#blessing-presets')
+  const blessingInput = document.querySelector<HTMLInputElement>('#blessing-input')
+  const autoTapPanel = document.querySelector<HTMLElement>('#autotap-panel')
+  const autoTapStatus = document.querySelector<HTMLElement>('#autotap-status')
+  const autoTapToggle = document.querySelector<HTMLButtonElement>('#autotap-toggle')
+  const autoTapSpeeds = document.querySelector<HTMLElement>('#autotap-speeds')
+  const autoTapQuick = document.querySelector<HTMLButtonElement>('#autotap-quick')
+  const toast = document.querySelector<HTMLElement>('#toast')
   const demoTap = document.querySelector<HTMLElement>('#demo-tap')
 
   if (
     !merit ||
     !meritCount ||
-    !meritPop ||
+    !blessingLayer ||
     !autoBtn ||
     !resetBtn ||
+    !immersiveBtn ||
+    !immersiveDrawerBtn ||
+    !immersiveRestoreBtn ||
     !loader ||
     !pill ||
     !pillSwatch ||
@@ -64,7 +102,14 @@ export function bindOverlay(handlers: OverlayHandlers): {
     !backdrop ||
     !closeBtn ||
     !handle ||
-    !hudBottom ||
+    !blessingPresets ||
+    !blessingInput ||
+    !autoTapPanel ||
+    !autoTapStatus ||
+    !autoTapToggle ||
+    !autoTapSpeeds ||
+    !autoTapQuick ||
+    !toast ||
     !demoTap
   ) {
     throw new Error('Overlay markup is incomplete')
@@ -72,8 +117,13 @@ export function bindOverlay(handlers: OverlayHandlers): {
 
   let autoRotate = false
   let drawerOpen = false
+  let immersive = false
   let dragStartY = 0
   let dragDelta = 0
+  let meritValue = 0
+  let autoTapOn = false
+  let autoTapSpeed: AutoTapSpeedId = 'zen'
+  let blessingText = DEFAULT_BLESSING
   let currentStyleId = DEFAULT_STYLE_ID
   let currentPaletteId = getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette
   let currentMalletId: MalletId = DEFAULT_MALLET_ID
@@ -92,6 +142,24 @@ export function bindOverlay(handlers: OverlayHandlers): {
     const info = listMallets().find((item) => item.id === id)
     return t(`ui.mallets.${id}.description`, info?.description ?? '')
   }
+  const blessingLabel = (preset: string) => t(`ui.blessings.${preset}`, preset)
+  let toastTimer = 0
+  let floatSerial = 0
+
+  const showToast = (message: string) => {
+    toast.textContent = message
+    toast.hidden = false
+    toast.classList.add('is-visible')
+    window.clearTimeout(toastTimer)
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove('is-visible')
+      window.setTimeout(() => {
+        if (!toast.classList.contains('is-visible')) {
+          toast.hidden = true
+        }
+      }, 220)
+    }, 2200)
+  }
 
   const applyTheme = (theme: StyleUiTheme, tone: 'light' | 'dark') => {
     const root = document.documentElement
@@ -109,7 +177,21 @@ export function bindOverlay(handlers: OverlayHandlers): {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
   }
 
+  const setImmersive = (enabled: boolean) => {
+    if (enabled && drawerOpen) {
+      setDrawerOpen(false)
+    }
+    immersive = enabled
+    document.body.classList.toggle('is-immersive', enabled)
+    immersiveBtn.setAttribute('aria-pressed', String(enabled))
+    immersiveRestoreBtn.setAttribute('aria-hidden', String(!enabled))
+    immersiveRestoreBtn.tabIndex = enabled ? 0 : -1
+  }
+
   const setDrawerOpen = (open: boolean) => {
+    if (open && immersive) {
+      setImmersive(false)
+    }
     drawerOpen = open
     pill.setAttribute('aria-expanded', String(open))
     drawer.hidden = false
@@ -119,6 +201,7 @@ export function bindOverlay(handlers: OverlayHandlers): {
       requestAnimationFrame(() => {
         drawer.classList.add('is-open')
         backdrop.classList.add('is-open')
+        scrollActiveCard()
       })
     } else {
       drawer.classList.remove('is-open')
@@ -169,6 +252,125 @@ export function bindOverlay(handlers: OverlayHandlers): {
       paletteGroup.append(button)
     }
   }
+
+  const syncBlessingUi = () => {
+    blessingInput.value = blessingText === DEFAULT_BLESSING && blessingInput.dataset.cleared === '1'
+      ? ''
+      : blessingText
+    for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
+      chip.classList.toggle('is-active', chip.dataset.blessing === blessingText)
+    }
+  }
+
+  const setBlessing = (raw: string, persist = true) => {
+    const clipped = clipBlessing(raw)
+    blessingText = normalizeBlessing(clipped)
+    if (persist) {
+      saveBlessing(blessingText)
+    }
+    blessingInput.dataset.cleared = clipped.trim() === '' ? '1' : '0'
+    if (document.activeElement !== blessingInput) {
+      blessingInput.value = clipped.trim() === '' ? '' : blessingText
+    } else if (blessingCharCount(blessingInput.value) > BLESSING_MAX_CHARS) {
+      blessingInput.value = clipped
+    }
+    for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
+      chip.classList.toggle('is-active', chip.dataset.blessing === blessingText)
+    }
+  }
+
+  for (const preset of BLESSING_PRESETS) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'chip blessing'
+    button.dataset.blessing = preset
+    button.textContent = blessingLabel(preset)
+    button.addEventListener('click', () => {
+      blessingInput.dataset.cleared = '0'
+      blessingInput.value = preset
+      setBlessing(preset)
+    })
+    blessingPresets.append(button)
+  }
+
+  blessingInput.maxLength = BLESSING_MAX_CHARS * 2
+  blessingInput.placeholder = DEFAULT_BLESSING
+  blessingInput.value = blessingText
+  blessingInput.addEventListener('input', () => {
+    const clipped = clipBlessing(blessingInput.value)
+    if (clipped !== blessingInput.value) {
+      blessingInput.value = clipped
+    }
+    setBlessing(clipped)
+  })
+  blessingInput.addEventListener('blur', () => {
+    if (blessingInput.value.trim() === '') {
+      blessingInput.dataset.cleared = '1'
+      setBlessing('')
+      blessingInput.value = ''
+    } else {
+      blessingInput.value = blessingText
+    }
+  })
+
+  for (const speed of AUTOTAP_SPEEDS) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'chip autotap-speed'
+    button.dataset.speed = speed.id
+    button.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
+    button.addEventListener('click', () => {
+      if (meritValue < AUTOTAP_UNLOCK_MERIT) {
+        showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
+        return
+      }
+      autoTapSpeed = speed.id
+      handlers.onAutoTapSpeed(speed.id)
+      syncAutoTapUi()
+    })
+    autoTapSpeeds.append(button)
+  }
+
+  const unlocked = () => meritValue >= AUTOTAP_UNLOCK_MERIT
+
+  const syncAutoTapUi = () => {
+    const open = unlocked()
+    autoTapPanel.classList.toggle('is-locked', !open)
+    autoTapPanel.classList.toggle('is-active', open && autoTapOn)
+    autoTapToggle.disabled = false
+    autoTapToggle.setAttribute('aria-pressed', String(open && autoTapOn))
+    autoTapToggle.textContent = open ? (autoTapOn ? t('ui.autoTapOn', '连敲挂机 · 开') : t('ui.autoTapOff', '连敲挂机 · 关')) : t('ui.autoTapLocked', '连敲挂机 · 未解锁')
+    autoTapStatus.textContent = open
+      ? autoTapOn
+        ? t('ui.autoTapRunning', '连敲中，按所选节奏自动敲击木鱼')
+        : t('ui.autoTapReady', '已解锁，可开启连敲挂机')
+      : t('ui.autoTapLockedStatus', '连敲挂机 · 功德 > 99 解锁 (当前 {n}/100)').replace('{n}', String(meritValue))
+    autoTapQuick.hidden = !open
+    autoTapQuick.setAttribute('aria-pressed', String(open && autoTapOn))
+    autoTapQuick.textContent = autoTapOn ? t('ui.autoTapQuickOn', '连敲 · 开') : t('ui.autoTapQuickOff', '连敲 · 关')
+    autoTapQuick.classList.toggle('is-on', open && autoTapOn)
+    for (const chip of autoTapSpeeds.querySelectorAll<HTMLButtonElement>('.chip.autotap-speed')) {
+      chip.classList.toggle('is-active', chip.dataset.speed === autoTapSpeed)
+      chip.toggleAttribute('disabled', !open)
+    }
+  }
+
+  const requestAutoTap = (enabled: boolean) => {
+    if (!unlocked()) {
+      showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
+      syncAutoTapUi()
+      return
+    }
+    autoTapOn = handlers.onAutoTap(enabled)
+    syncAutoTapUi()
+  }
+
+  autoTapToggle.addEventListener('click', () => {
+    requestAutoTap(!autoTapOn)
+  })
+  autoTapQuick.addEventListener('click', () => {
+    requestAutoTap(!autoTapOn)
+  })
 
   const renderMallets = () => {
     malletGroup.replaceChildren()
@@ -225,8 +427,10 @@ export function bindOverlay(handlers: OverlayHandlers): {
     }
   }
 
-  renderStyleCards()
   renderMallets()
+  syncBlessingUi()
+  syncAutoTapUi()
+  renderStyleCards()
 
   pill.addEventListener('click', () => {
     setDrawerOpen(!drawerOpen)
@@ -234,8 +438,15 @@ export function bindOverlay(handlers: OverlayHandlers): {
   closeBtn.addEventListener('click', () => setDrawerOpen(false))
   backdrop.addEventListener('click', () => setDrawerOpen(false))
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawerOpen) {
+    if (event.key !== 'Escape') {
+      return
+    }
+    if (drawerOpen) {
       setDrawerOpen(false)
+      return
+    }
+    if (immersive) {
+      setImmersive(false)
     }
   })
 
@@ -275,6 +486,30 @@ export function bindOverlay(handlers: OverlayHandlers): {
     handlers.onReset()
   })
 
+  immersiveBtn.addEventListener('click', () => {
+    setImmersive(true)
+  })
+  immersiveDrawerBtn.addEventListener('click', () => {
+    setImmersive(true)
+  })
+  immersiveRestoreBtn.addEventListener('click', () => {
+    setImmersive(false)
+  })
+
+  const scrollActiveCard = () => {
+    const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
+    if (!active) {
+      return
+    }
+    const top = active.offsetTop - styleCards.offsetTop
+    const bottom = top + active.offsetHeight
+    if (top < styleCards.scrollTop) {
+      styleCards.scrollTop = Math.max(0, top - 8)
+    } else if (bottom > styleCards.scrollTop + styleCards.clientHeight) {
+      styleCards.scrollTop = bottom - styleCards.clientHeight + 8
+    }
+  }
+
   const syncStyle = (styleId: string, subPaletteId: string) => {
     currentStyleId = styleId
     currentPaletteId = subPaletteId
@@ -285,52 +520,114 @@ export function bindOverlay(handlers: OverlayHandlers): {
       style.subPalettes[0]
     const presentation = resolveStylePresentation(style, palette.id)
     applyTheme(presentation.theme, presentation.tone)
+    document.documentElement.dataset.style = styleId
     pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`
     renderSwatch(pillSwatch, style.paletteStrip ?? palette.colors ?? [palette.swatch])
     for (const card of styleCards.querySelectorAll<HTMLButtonElement>('.style-card')) {
       const active = card.dataset.style === styleId
       card.classList.toggle('is-active', active)
       card.setAttribute('aria-selected', String(active))
+      if (active && drawerOpen) {
+        scrollActiveCard()
+      }
     }
     renderPalettes(styleId, palette.id)
   }
 
-  const refreshLocale = () => {
-    renderStyleCards()
-    renderMallets()
-    syncStyle(currentStyleId, currentPaletteId)
-    meritPop.textContent = t('ui.meritPop', '功德 +1')
-  }
-
   syncStyle(DEFAULT_STYLE_ID, getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette)
 
-  return {
-    setMerit: (count) => {
-      meritCount.textContent = String(count)
-      merit.classList.add('is-live', 'is-pulse')
-      window.setTimeout(() => merit.classList.remove('is-pulse'), 180)
+  const spawnBlessing = (x: number, y: number) => {
+    while (blessingLayer.childElementCount >= MAX_FLOATS) {
+      blessingLayer.firstElementChild?.remove()
+    }
+    floatSerial += 1
+    const node = document.createElement('div')
+    node.className = 'blessing-float'
+    node.textContent = blessingText
+    const lanes = [-118, 104, -62, 78, -148, 42, 132, -28]
+    const lane = lanes[(floatSerial - 1) % lanes.length]
+    const jitterX = lane + (Math.random() - 0.5) * 14
+    const jitterY = -((floatSerial - 1) % 3) * 16 + (Math.random() - 0.5) * 8
+    const minX = 56
+    const maxX = window.innerWidth - 56
+    node.style.left = `${Math.min(maxX, Math.max(minX, x + jitterX))}px`
+    node.style.top = `${Math.max(72, y + jitterY)}px`
+    node.style.setProperty('--drift', `${((floatSerial % 2 === 0 ? 1 : -1) * (12 + Math.random() * 14)).toFixed(1)}px`)
+    blessingLayer.append(node)
+    const remove = () => node.remove()
+    node.addEventListener('animationend', remove, { once: true })
+    window.setTimeout(remove, FLOAT_LIFE_MS)
+  }
 
-      meritPop.hidden = true
-      void meritPop.offsetWidth
-      meritPop.hidden = false
-      window.setTimeout(() => {
-        meritPop.hidden = true
-      }, 900)
+  return {
+    setMerit: (count, options) => {
+      const previous = meritValue
+      meritValue = count
+      meritCount.textContent = String(count)
+      if (count > 0) {
+        merit.classList.add('is-live')
+      }
+      if (!options?.silent) {
+        merit.classList.add('is-pulse')
+        window.setTimeout(() => merit.classList.remove('is-pulse'), 180)
+      }
+      if (!options?.silent && previous < AUTOTAP_UNLOCK_MERIT && count >= AUTOTAP_UNLOCK_MERIT) {
+        showToast(t('ui.autoTapUnlocked', '✨ 已解锁「连敲挂机」'))
+      }
+      if (count < AUTOTAP_UNLOCK_MERIT && autoTapOn) {
+        autoTapOn = false
+      }
+      syncAutoTapUi()
     },
+    spawnBlessing,
     hideLoader: () => {
       loader.classList.add('is-done')
     },
     syncStyle,
     syncMallet,
+    syncAutoTap: (enabled) => {
+      autoTapOn = enabled
+      syncAutoTapUi()
+    },
     openDrawer: () => setDrawerOpen(true),
     closeDrawer: () => setDrawerOpen(false),
+    enterImmersive: () => setImmersive(true),
+    exitImmersive: () => setImmersive(false),
+    getBlessing: () => blessingText,
+    hydratePersist: (blessing, speed) => {
+      blessingText = blessing
+      autoTapSpeed = speed
+      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      syncBlessingUi()
+      syncAutoTapUi()
+    },
     setChromeVisible: (visible) => {
       document.body.classList.toggle('chrome-hidden', !visible)
       if (!visible) {
         setDrawerOpen(false)
+        setImmersive(false)
       }
     },
-    refreshLocale,
+    refreshLocale: () => {
+      renderStyleCards()
+      renderMallets()
+      for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
+        const preset = chip.dataset.blessing
+        if (preset) {
+          chip.textContent = blessingLabel(preset)
+        }
+      }
+      for (const chip of autoTapSpeeds.querySelectorAll<HTMLButtonElement>('.chip.autotap-speed')) {
+        const id = chip.dataset.speed
+        const speed = AUTOTAP_SPEEDS.find((item) => item.id === id)
+        if (speed) {
+          chip.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
+        }
+      }
+      blessingInput.placeholder = t('ui.meritPop', DEFAULT_BLESSING)
+      syncStyle(currentStyleId, currentPaletteId)
+      syncAutoTapUi()
+    },
     showDemoTap: () => {
       demoTap.hidden = false
       demoTap.classList.remove('is-on')

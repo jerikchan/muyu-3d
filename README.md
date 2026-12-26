@@ -19,7 +19,8 @@
 | `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `douyin-xiaozhan` |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
-| `src/ui/` | 功德计数与可收起画风抽屉 |
+| `src/game/` | 功德存档、祈福文案与连敲挂机 |
+| `src/ui/` | 功德计数、漂浮祈福与可收起画风抽屉 |
 | `scripts/generate-muyu-glb.py` | 按极简素面木鱼 SDF 生成 GLB |
 
 替换模型时覆盖 `public/models/muyu.glb`。内腔网格名称包含 `cavity` 时，会使用更暗的内腔表现。加载后会写入 `celPosition`、`cavity` 与 `crevice` 属性，赛璐璐、水墨和像素着色器按物体空间读取它们。当前 GLB 是极简素面木鱼：圆润落地的胖轮廓、光滑敲击穹面、前方回绕音槽与两侧音孔，以及收紧的圆尾。
@@ -33,7 +34,7 @@ npm run generate:model
 npm run dev
 ```
 
-可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉，`immersive=1` 会进入沉浸模式。新增画风同样走查询参数，例如 `?style=journey-light`、`?style=gris-watercolor`、`?style=ori-luminous`、`?style=obra-dinn-1bit`、`?style=hades-impasto`。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。`merit=100` 仅在显式传入时覆盖当前功德，便于核对连敲挂机的锁定与解锁状态，不会改写本地存档。
 
 ## 画风插件
 
@@ -131,6 +132,23 @@ const REGISTERED = [
   { info: sumiInfo, create: createSumiOkamiStyle },
   { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },
+  { info: journeyInfo, create: createJourneyLightStyle },
+  { info: grisInfo, create: createGrisWatercolorStyle },
+  { info: oriInfo, create: createOriLuminousStyle },
+  { info: obraInfo, create: createObraDinn1BitStyle },
+  { info: hadesInfo, create: createHadesImpastoStyle },
+  { info: cupheadInfo, create: createCupheadRubberHoseStyle },
+  { info: hollowInfo, create: createHollowKnightGothicStyle },
+  { info: minecraftInfo, create: createMinecraftVoxelStyle },
+  { info: limboInfo, create: createLimboMonochromeStyle },
+  { info: personaInfo, create: createPersona5PopStyle },
+  { info: octopathInfo, create: createOctopathHd2dStyle },
+  { info: discoInfo, create: createDiscoOilStyle },
+  { info: firewatchInfo, create: createFirewatchLowpolyStyle },
+  { info: borderlandsInfo, create: createBorderlandsComicStyle },
+  { info: darkestInfo, create: createDarkestEtchingStyle },
+  { info: monumentInfo, create: createMonumentIsometricStyle },
+  { info: nightmaresInfo, create: createLittleNightmaresClayStyle },
   { info: inkInfo, create: createInkWashStyle },
 ]
 ```
@@ -143,10 +161,27 @@ const REGISTERED = [
 - `sumi-okami` 水墨写意：粗细随视角和噪声变化的松烟墨线、宣纸纤维、远山淡墨与风纹。敲击出现朱砂印环与天青风旋。配色为宣纸松烟、朱砂赤印、青岚墨韵。出图时叠加全幅宣纸纤维。
 - `pixel-stardew` 田园像素：把场景渲到短边约 240px 的低分辨率目标，再用 `NearestFilter` 放大，并做色阶量化与 4×4 Bayer 抖动。配色为丰收麦田、夜港微光、冬日留白。切回其他画风时关闭该像素化通道。
 - `studio-pbr` 写实 PBR：工作室光照与檀木、白玉、鎏金。
+- `journey-light` 风之旅人：暖金沙丘薄雾、丝绸哑光与金色轮廓光。配色为晨沙金晖、暮色朱砂、圣山暮雪。
+- `gris-watercolor` 格里斯水彩：棉纸留白、湿画水彩晕染与极细几何线。配色为蔷薇水色、澄青几何、暮灰留白。
+- `ori-luminous` 奥日微光：青绿密林、体积光束、灵火轮廓与萤火微粒。配色为灵林微光、萤火秘境、幽蓝深潭。
+- `obra-dinn-1bit` 奥伯拉丁：全幅 8×8 Bayer 1-Bit 点阵抖动。配色为经典羊皮纸、琥珀终端、复古青磷。
+- `hades-impasto` 哈迪斯厚涂：美漫重黑影、硬边描线与猩红/金/翠轮廓光。配色为冥府猩红、冥河翠焰、奥林金辉。
+- `cuphead-rubber-hose` 茶杯头：1930 年代橡皮管赛璐璐、粗墨线、暖水彩远景与胶片颗粒。配色为茶杯红、墨水蓝、胶片米。
+- `hollow-knight-gothic` 空洞骑士：冷靛洞穴雾、象牙高光、细蚀刻线与暖橙点光。配色为魂火白、泪城蓝、感染橙。
+- `minecraft-voxel` 我的世界：16×16 方块体素、阶梯光影与火把暖光。配色为草方块、下界火把、附魔紫。
+- `limbo-monochrome` 地狱边境：四阶黑白剪影、逆光银雾、暗角与胶片颗粒。配色为雾白、炭灰、雾灰。
+- `persona5-pop` 女神异闻录5：怪盗红黑纸白撞色、半调网点与敲击速度线。配色为怪盗红、墨纸黑白、玫瑰粉。
+- `octopath-hd2d` 歧路旅人2：HD-2D 像素、暖金灯光与移轴景深。配色为灯火金、湖影青、暮霭棕。
+- `disco-oil` 极乐迪斯科：刮刀油画厚涂、亚麻画布与海雾钠灯。配色为海雾蓝、铁锈红、灯晕黄。
+- `firewatch-lowpoly` 看火人：暖调平面着色、丝网山脊与琥珀落日薄雾。配色为落日金、林火橘、暮霭绛。
+- `borderlands-comic` 无主之地3：粗黑描边、阴影排线与黄红青撞色。配色为秘藏黄、霓虹青、涂鸦红。
+- `darkest-etching` 暗黑地牢：哥特钢笔版画、重黑排线与猩红火炬。配色为枯骨米、铁锈褐、圣焰红。
+- `monument-isometric` 纪念碑谷：马卡龙色块、三阶平面光与几何阶梯背景。配色为珊瑚粉、瓷海青、暮空紫。
+- `little-nightmares-clay` 小小梦魇2：黏土哑光、冷青雨雾、顶光与雨衣黄点睛。配色为雨衣黄、静电蓝、暗室黑。
 
 ## 界面
 
-默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
+默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转、重置视角和沉浸模式。点胶囊后升起毛玻璃画风抽屉：上方是祈福文案（预设短语与自定义输入，最多 16 字，清空后回到「功德 +1」）和连敲挂机，随后是可扩展的风格卡片、当前风格配色、木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒），以及沉浸模式入口。每次敲击会在木鱼上方漂浮当前祈福文案，颜色与描边跟随画风。功德写入 `localStorage`；功德超过 99 后解锁连敲挂机，可在抽屉或功德旁的快捷开关里开启，并选择舒缓、禅意、极速三种节奏。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。进入沉浸模式后，标题、功德卡、连敲快捷开关、风格胶囊和底部按钮会淡出，轻点敲击、拖动旋转、漂浮祈福文案和已开启的连敲挂机仍可用；右下角半透明按钮或 Escape 可恢复完整界面。
 
 ## 平台构建
 

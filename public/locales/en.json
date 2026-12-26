@@ -8,7 +8,10 @@
       "Drag to rotate the view in three hundred sixty degrees",
       "Open the bottom panel to change style and mallet"
     ],
-    "tags": ["Casual", "Zen"]
+    "tags": [
+      "Casual",
+      "Zen"
+    ]
   },
   "ui": {
     "title": "3D Wooden Fish",
@@ -72,6 +75,176 @@
           "jade": "White Jade",
           "gold": "Gilded Gold"
         }
+      },
+      "octopath-hd2d": {
+        "name": "Octopath HD-2D",
+        "vibe": "HD-2D depth",
+        "description": "Warm pixel depth and tilt-shift light",
+        "palettes": {
+          "lanternGold": "Lantern Gold",
+          "harborSlate": "Harbor Slate",
+          "duskSepia": "Dusk Sepia"
+        }
+      },
+      "persona5-pop": {
+        "name": "Persona 5 Pop",
+        "vibe": "Pop comic",
+        "description": "Phantom red, paper white, and speed lines",
+        "palettes": {
+          "phantomRed": "Phantom Red",
+          "inkPaper": "Ink Paper",
+          "rosePop": "Rose Pop"
+        }
+      },
+      "cuphead-rubber-hose": {
+        "name": "Cuphead Rubber Hose",
+        "vibe": "1930s hose",
+        "description": "Rubber-hose ink and warm watercolor",
+        "palettes": {
+          "cupRed": "Cup Red",
+          "inkwellBlue": "Inkwell Blue",
+          "celCream": "Cel Cream"
+        }
+      },
+      "disco-oil": {
+        "name": "Disco Oil",
+        "vibe": "Expressive oil",
+        "description": "Palette-knife oil and sodium lamp haze",
+        "palettes": {
+          "martinaiseFog": "Martinaise Fog",
+          "revacholRust": "Revachol Rust",
+          "sodiumLamp": "Sodium Lamp"
+        }
+      },
+      "limbo-monochrome": {
+        "name": "Limbo Monochrome",
+        "vibe": "Ink silhouette",
+        "description": "Four-tone silhouette and silver fog",
+        "palettes": {
+          "fogWhite": "Fog White",
+          "charcoal": "Charcoal",
+          "mistGrey": "Mist Grey"
+        }
+      },
+      "ori-luminous": {
+        "name": "Ori Luminous",
+        "vibe": "Painted glow",
+        "description": "Glowing forest light and spirit fire",
+        "palettes": {
+          "spiritGrove": "Spirit Grove",
+          "fireflyHollow": "Firefly Hollow",
+          "abyssPool": "Abyss Pool"
+        }
+      },
+      "monument-isometric": {
+        "name": "Monument Valley",
+        "vibe": "Isometric calm",
+        "description": "Isometric architecture and quiet color",
+        "palettes": {
+          "coralArch": "Coral Arch",
+          "aegeanTeal": "Aegean Teal",
+          "twilightLilac": "Twilight Lilac"
+        }
+      },
+      "hades-impasto": {
+        "name": "Hades Impasto",
+        "vibe": "Comic impasto",
+        "description": "Thick comic paint and underworld color",
+        "palettes": {
+          "styxCrimson": "Styx Crimson",
+          "tartarusJade": "Tartarus Jade",
+          "olympusGold": "Olympus Gold"
+        }
+      },
+      "hollow-knight-gothic": {
+        "name": "Hollow Knight Gothic",
+        "vibe": "Gothic ink",
+        "description": "Hand-drawn gothic dark and rain",
+        "palettes": {
+          "soulIvory": "Soul Ivory",
+          "cityRain": "City Rain",
+          "infectionAmber": "Infection Amber"
+        }
+      },
+      "darkest-etching": {
+        "name": "Darkest Etching",
+        "vibe": "Gothic etching",
+        "description": "Pen etching and bone parchment",
+        "palettes": {
+          "parchmentBone": "Parchment Bone",
+          "rustedIron": "Rusted Iron",
+          "afflictionRed": "Affliction Red"
+        }
+      },
+      "borderlands-comic": {
+        "name": "Borderlands Comic",
+        "vibe": "Hatch comic",
+        "description": "Heavy ink hatch and comic color",
+        "palettes": {
+          "vaultGold": "Vault Gold",
+          "sirenCyan": "Siren Cyan",
+          "psychoRed": "Psycho Red"
+        }
+      },
+      "gris-watercolor": {
+        "name": "Gris Watercolor",
+        "vibe": "Clear wash",
+        "description": "Transparent watercolor and paper grain",
+        "palettes": {
+          "roseWash": "Rose Wash",
+          "tealGeo": "Teal Geometry",
+          "duskPaper": "Dusk Paper"
+        }
+      },
+      "obra-dinn-1bit": {
+        "name": "Obra Dinn 1-Bit",
+        "vibe": "1-bit dither",
+        "description": "One-bit dither and parchment contrast",
+        "palettes": {
+          "parchment": "Classic Parchment",
+          "amberTerm": "Amber Terminal",
+          "greenPhosphor": "Green Phosphor"
+        }
+      },
+      "minecraft-voxel": {
+        "name": "Minecraft Voxel",
+        "vibe": "Block voxel",
+        "description": "Blocky voxel light and toy color",
+        "palettes": {
+          "grassBlock": "Grass Block",
+          "netherTorch": "Nether Torch",
+          "enchantPurple": "Enchant Purple"
+        }
+      },
+      "firewatch-lowpoly": {
+        "name": "Firewatch Low Poly",
+        "vibe": "Warm low poly",
+        "description": "Warm low-poly dusk and forest color",
+        "palettes": {
+          "sunsetGold": "Sunset Gold",
+          "wildfire": "Wildfire",
+          "duskPlum": "Dusk Plum"
+        }
+      },
+      "journey-light": {
+        "name": "Journey Light",
+        "vibe": "Minimal light",
+        "description": "Soft desert light and quiet dunes",
+        "palettes": {
+          "dawnSand": "Dawn Sand",
+          "duskCinnabar": "Dusk Cinnabar",
+          "peakSnow": "Peak Snow"
+        }
+      },
+      "little-nightmares-clay": {
+        "name": "Little Nightmares Clay",
+        "vibe": "Dark miniature",
+        "description": "Stop-motion clay and attic shadow",
+        "palettes": {
+          "raincoatYellow": "Raincoat Yellow",
+          "signalStatic": "Signal Static",
+          "atticShadow": "Attic Shadow"
+        }
       }
     },
     "mallets": {
@@ -95,6 +268,37 @@
         "name": "Hidden Mallet",
         "description": "Show only the wooden fish"
       }
+    },
+    "immersive": "Immersive mode",
+    "immersiveExit": "Exit immersive mode",
+    "blessingKicker": "Blessing text",
+    "blessingPresets": "Blessing presets",
+    "blessingCustom": "Custom blessing text",
+    "autoTapKicker": "Auto tap",
+    "autoTapSpeeds": "Auto tap rhythm",
+    "viewKicker": "View",
+    "autoTapOn": "Auto tap · On",
+    "autoTapOff": "Auto tap · Off",
+    "autoTapLocked": "Auto tap · Locked",
+    "autoTapRunning": "Auto tapping at the chosen rhythm",
+    "autoTapReady": "Unlocked. You can turn auto tap on",
+    "autoTapLockedStatus": "Auto tap unlocks after merit 99 (now {n}/100)",
+    "autoTapLockedToast": "Auto tap unlocks after merit exceeds 99 (now {n}/100)",
+    "autoTapUnlocked": "Auto tap unlocked",
+    "autoTapQuickOn": "Auto · On",
+    "autoTapQuickOff": "Auto · Off",
+    "autoTapSpeed": {
+      "calm": "Calm",
+      "zen": "Zen",
+      "swift": "Swift"
+    },
+    "blessings": {
+      "功德 +1": "Merit +1",
+      "暴富 +1": "Fortune +1",
+      "平安喜乐": "Peace and joy",
+      "烦恼 -1": "Worry -1",
+      "心想事成": "Wish granted",
+      "好运 +1": "Luck +1"
     }
   }
 }
