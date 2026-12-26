@@ -4,16 +4,21 @@ import { createOrbitRig, createStudioRenderer } from '../core-3d'
 import type { PlatformAdapter } from '../sdk-bridge'
 import { DEFAULT_STYLE_ID, getArtStyleInfo, StyleHost } from '../styles'
 import { loadMuyuModel } from './loadMuyu'
+import { DEFAULT_MALLET_ID, MalletRig, type MalletId } from './mallets'
 import { StrikeAnimator } from './strike'
 
 export interface MuyuApp {
   setStyle: (id: string) => void
   setSubPalette: (id: string) => void
+  setMallet: (id: MalletId) => void
   setAutoRotate: (enabled: boolean) => void
   setDrawerOpen: (open: boolean) => void
   resetView: () => void
+  previewStrike: () => void
+  holdStrike: (progress: number) => void
   getStyleId: () => string
   getSubPaletteId: () => string
+  getMalletId: () => MalletId
   dispose: () => void
 }
 
@@ -23,12 +28,13 @@ export interface MuyuAppOptions {
   adapter: PlatformAdapter
   onMerit: (count: number) => void
   onStyleChange?: (styleId: string, subPaletteId: string) => void
+  onMalletChange?: (malletId: MalletId) => void
 }
 
 const TAP_MOVE_PX = 6
 
 export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
-  const { canvas, modelUrl, adapter, onMerit, onStyleChange } = options
+  const { canvas, modelUrl, adapter, onMerit, onStyleChange, onMalletChange } = options
   const scene = new THREE.Scene()
   const studio = createStudioRenderer(canvas)
   const rig = createOrbitRig(canvas)
@@ -45,12 +51,14 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   })
 
   const strike = new StrikeAnimator(muyu)
+  const mallet = new MalletRig({ scene, muyu })
   const raycaster = new THREE.Raycaster()
   const pointer = new THREE.Vector2()
   let merit = 0
   let running = true
   let lastTime = performance.now()
   const started = performance.now()
+  const strikePoint = new THREE.Vector3()
 
   const applyPresentation = (styleId: string, subPaletteId?: string) => {
     const info = getArtStyleInfo(styleId)
@@ -62,11 +70,23 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       muyu.quaternion.identity()
     }
     muyu.updateMatrixWorld(true)
+    mallet.setStyle(styleId)
+    mallet.syncToFish()
+    host.setMalletRoot(mallet.getRoot())
     rig.setView(info.view)
     onStyleChange?.(host.activeStyleId, host.activeSubPaletteId)
   }
 
+  const applyMallet = (id: MalletId) => {
+    mallet.setMallet(id)
+    mallet.setStyle(host.activeStyleId)
+    mallet.syncToFish()
+    host.setMalletRoot(mallet.getRoot())
+    onMalletChange?.(id)
+  }
+
   applyPresentation(DEFAULT_STYLE_ID)
+  applyMallet(DEFAULT_MALLET_ID)
 
   const resize = () => {
     studio.resize()
@@ -74,12 +94,15 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     host.resize()
   }
 
-  const hitMuyu = (clientX: number, clientY: number): THREE.Vector3 | null => {
+  const hitTarget = (clientX: number, clientY: number): THREE.Vector3 | null => {
     const rect = canvas.getBoundingClientRect()
     pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointer, rig.camera)
-    const hits = raycaster.intersectObject(muyu, true)
+    const hits = [
+      ...raycaster.intersectObject(muyu, true),
+      ...(mallet.isVisible() ? raycaster.intersectObject(mallet.getRoot(), true) : []),
+    ].sort((a, b) => a.distance - b.distance)
     const hit = hits.find((item) => {
       const name = item.object.name
       return (
@@ -92,7 +115,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     return hit?.point ?? null
   }
 
-  const strikeAt = (point: THREE.Vector3) => {
+  const fireImpact = (point: THREE.Vector3) => {
     sound.play()
     strike.trigger()
     host.onTap({
@@ -102,9 +125,18 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       camera: rig.camera,
       renderer: studio.renderer,
     })
+  }
+
+  const strikeAt = (point: THREE.Vector3) => {
+    strikePoint.copy(point)
     merit += 1
     onMerit(merit)
     adapter.reportMerit(merit)
+    if (mallet.isVisible()) {
+      mallet.trigger(() => fireImpact(strikePoint))
+    } else {
+      fireImpact(strikePoint)
+    }
   }
 
   let downX = 0
@@ -128,7 +160,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     if (dx * dx + dy * dy > TAP_MOVE_PX * TAP_MOVE_PX) {
       return
     }
-    const hit = hitMuyu(event.clientX, event.clientY)
+    const hit = hitTarget(event.clientX, event.clientY)
     if (hit) {
       strikeAt(hit)
     }
@@ -152,6 +184,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     if (running) {
       rig.controls.update()
       strike.update(dt)
+      mallet.update(dt, (now - started) / 1000)
       host.update(dt, (now - started) / 1000)
       host.render()
     }
@@ -165,7 +198,12 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     },
     setSubPalette: (id) => {
       host.setSubPalette(id)
+      mallet.setStyle(host.activeStyleId)
+      host.setMalletRoot(mallet.getRoot())
       onStyleChange?.(host.activeStyleId, host.activeSubPaletteId)
+    },
+    setMallet: (id) => {
+      applyMallet(id)
     },
     setAutoRotate: (enabled) => {
       rig.controls.autoRotate = enabled
@@ -181,14 +219,24 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       } else {
         muyu.quaternion.identity()
       }
+      mallet.setStyle(host.activeStyleId)
+      mallet.syncToFish()
       rig.reset()
+    },
+    previewStrike: () => {
+      strikeAt(strikePoint.set(0, 0.72, 0.12))
+    },
+    holdStrike: (progress) => {
+      mallet.holdAt(progress)
     },
     getStyleId: () => host.activeStyleId,
     getSubPaletteId: () => host.activeSubPaletteId,
+    getMalletId: () => mallet.getMalletId(),
     dispose: () => {
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerup', onPointerUp)
       window.removeEventListener('resize', resize)
+      mallet.dispose()
       host.dispose()
       rig.dispose()
       studio.dispose()

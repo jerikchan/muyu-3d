@@ -12,8 +12,8 @@ export interface OrbitRig {
   dispose: () => void
 }
 
-const FISH_FRAME_WIDTH = 2.18
-const PORTRAIT_WIDTH_FILL = 0.72
+const FISH_FRAME_WIDTH = 2.78
+const PORTRAIT_WIDTH_FILL = 0.74
 
 const FALLBACK_VIEW: StyleView = {
   fov: 35.5,
@@ -59,6 +59,8 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
       if (drawerOpen) {
         distance *= 1.08
       }
+    } else {
+      distance *= 1.1
     }
     offset.setLength(distance)
 

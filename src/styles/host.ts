@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createMalletMaterial, createMalletOutline } from '../muyu/mallets'
 import { createArtStyle, getArtStyleInfo } from './registry'
 import type {
   ArtStyleDefinition,
@@ -21,6 +22,7 @@ export class StyleHost {
   private readonly camera: THREE.PerspectiveCamera
   private readonly renderer: THREE.WebGLRenderer
   private readonly muyu: THREE.Object3D
+  private mallet: THREE.Object3D | null = null
   private style: ArtStyleDefinition | null = null
   private backdrop: BackdropHandle | null = null
   private readonly outlines: THREE.Object3D[] = []
@@ -75,6 +77,17 @@ export class StyleHost {
     }
     this.subPaletteId = palette.id
     this.bindMeshes(palette)
+  }
+
+  setMalletRoot(root: THREE.Object3D | null): void {
+    this.mallet = root
+    if (!this.style) {
+      return
+    }
+    const info = getArtStyleInfo(this.styleId)
+    const palette =
+      info.subPalettes.find((item) => item.id === this.subPaletteId) ?? info.subPalettes[0]
+    this.bindMallet(palette)
   }
 
   onTap(ctx: TapContext): void {
@@ -157,6 +170,33 @@ export class StyleHost {
         disposeMaterial(previous)
       }
       const outline = this.style!.createOutline?.(mesh)
+      if (outline) {
+        mesh.add(outline)
+        this.outlines.push(outline)
+      }
+    })
+    this.bindMallet(palette)
+  }
+
+  private bindMallet(palette: SubPalette): void {
+    if (!this.mallet) {
+      return
+    }
+    const look = { styleId: this.styleId, subPaletteId: palette.id }
+    this.mallet.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (!mesh.isMesh || mesh.name.includes('Outline') || mesh.userData.malletPart === 'fx') {
+        return
+      }
+      if (!mesh.userData.malletPart) {
+        return
+      }
+      const previous = mesh.material
+      mesh.material = createMalletMaterial(mesh, look)
+      if (previous && previous !== mesh.material) {
+        disposeMaterial(previous)
+      }
+      const outline = createMalletOutline(mesh, look)
       if (outline) {
         mesh.add(outline)
         this.outlines.push(outline)

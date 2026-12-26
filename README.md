@@ -18,6 +18,7 @@
 | `src/audio/` | 合成敲击声 |
 | `src/sdk-bridge/` | `web` / `douyin-feed` / `douyin-detail` 适配桩 |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
+| `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
 | `src/ui/` | 功德计数与可收起画风抽屉 |
 | `scripts/generate-muyu-glb.py` | 按极简素面木鱼 SDF 生成 GLB |
 
@@ -32,7 +33,7 @@ npm run generate:model
 npm run dev
 ```
 
-可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。
+可用查询参数预览指定画风：`?style=sumi-okami&palette=washiPineSoot`，`drawer=1` 会直接展开画风抽屉。木棒可用 `mallet=classic-cloth|minimal-wood|jade-tassel|style-trail|none` 指定，默认是经典包布槌。
 
 ## 画风插件
 
@@ -145,7 +146,7 @@ const REGISTERED = [
 
 ## 界面
 
-默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，下方是当前风格的配色。点卡片会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
+默认收起为一枚底部胶囊，显示当前画风与配色，旁边是自动旋转和重置视角。点胶囊后升起毛玻璃画风抽屉：上方是可扩展的风格卡片，中间是当前风格的配色，下方是木棒选择（经典包布槌、极简一体棒、玉环流苏槌、风格光效槌、隐藏木棒）。点卡片或木棒会立刻热切换背后的 3D 场景。点遮罩、收起按钮、下拉手柄或按 Escape 可收回抽屉。
 
 ## 平台桩
 

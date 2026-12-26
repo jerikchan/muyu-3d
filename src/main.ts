@@ -1,5 +1,5 @@
 import './style.css'
-import { createMuyuApp, type MuyuApp } from './muyu'
+import { createMuyuApp, isMalletId, type MuyuApp } from './muyu'
 import { createPlatformAdapter } from './sdk-bridge'
 import { bindOverlay } from './ui/overlay'
 
@@ -18,6 +18,12 @@ async function boot(): Promise<void> {
     onReset: () => app?.resetView(),
     onStyle: (id) => app?.setStyle(id),
     onSubPalette: (id) => app?.setSubPalette(id),
+    onMallet: (id) => {
+      app?.setMallet(id)
+      if (id !== 'none') {
+        app?.previewStrike()
+      }
+    },
     onDrawerChange: (open) => app?.setDrawerOpen(open),
   })
 
@@ -28,20 +34,31 @@ async function boot(): Promise<void> {
     adapter,
     onMerit: (count) => overlay.setMerit(count),
     onStyleChange: (styleId, subPaletteId) => overlay.syncStyle(styleId, subPaletteId),
+    onMalletChange: (malletId) => overlay.syncMallet(malletId),
   })
 
   const params = new URLSearchParams(window.location.search)
   const styleParam = params.get('style')
   const paletteParam = params.get('palette')
+  const malletParam = params.get('mallet')
   if (styleParam) {
     app.setStyle(styleParam)
   }
   if (paletteParam) {
     app.setSubPalette(paletteParam)
   }
+  if (malletParam && isMalletId(malletParam)) {
+    app.setMallet(malletParam)
+  }
 
   overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
+  overlay.syncMallet(app.getMalletId())
   overlay.hideLoader()
+
+  const holdParam = params.get('holdStrike')
+  if (holdParam) {
+    app.holdStrike(Number(holdParam))
+  }
 
   if (params.get('drawer') === '1') {
     overlay.openDrawer()
