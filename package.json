@@ -9,6 +9,9 @@
     "build": "tsc && vite build",
     "build:taptap": "tsc && VITE_PLATFORM=taptap-play vite build && node scripts/package-taptap.mjs",
     "build:douyin": "tsc && VITE_PLATFORM=douyin-xiaozhan vite build && node scripts/package-douyin.mjs",
+    "build:xhs": "tsc && VITE_PLATFORM=xhs-minitool vite build && node scripts/package-xhs.mjs",
+    "build:bilibili-toy": "tsc && VITE_PLATFORM=bilibili-toy vite build && node scripts/package-bilibili-toy.mjs",
+    "build:taptap-cn": "tsc && VITE_PLATFORM=taptap-cn vite build && node scripts/package-taptap-cn.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

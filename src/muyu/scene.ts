@@ -63,7 +63,7 @@ export interface MuyuApp {
 
 export interface MuyuAppOptions {
   canvas: HTMLCanvasElement
-  modelUrl: string
+  modelUrl: string | ArrayBuffer
   bridge: PlatformBridge
   initialMerit?: number
   initialAutoTapSpeed?: AutoTapSpeedId

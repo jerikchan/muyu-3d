@@ -1,4 +1,10 @@
-export type PlatformId = 'web' | 'taptap-play' | 'douyin-xiaozhan'
+export type PlatformId =
+  | 'web'
+  | 'taptap-play'
+  | 'douyin-xiaozhan'
+  | 'xhs-minitool'
+  | 'bilibili-toy'
+  | 'taptap-cn'
 
 export type SceneMode = 'demo' | 'play' | 'feed' | 'detail' | 'standalone'
 
@@ -41,6 +47,8 @@ export interface HeartbeatState {
 export interface PlatformBridge {
   readonly id: PlatformId
   readonly capabilities: ReadonlySet<PlatformCapability>
+  /** When false, hide free-text blessing input and keep the 6 presets only. Defaults to true. */
+  readonly allowCustomBlessingInput?: boolean
 
   init(): Promise<void>
   signalReady(): void

@@ -16,7 +16,7 @@
 | `src/styles/` | 画风类型、注册表、各画风实现 |
 | `src/core-3d/` | 渲染器、轨道相机、工作室光照、PBR 材质 |
 | `src/audio/` | 合成敲击声 |
-| `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `douyin-xiaozhan` |
+| `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `douyin-xiaozhan` / `xhs-minitool` / `bilibili-toy` / `taptap-cn` |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
 | `src/game/` | 功德存档、祈福文案与连敲挂机 |
@@ -191,8 +191,14 @@ const REGISTERED = [
 npm run build
 npm run build:taptap
 npm run build:douyin
+npm run build:xhs
+npm run build:bilibili-toy
+npm run build:taptap-cn
 ```
 
-- `build:taptap` 使用相对路径，输出 `dist-taptap/`，并写入 `game.json`、中英语言包和 3:4 `cover.webp`。
+- `build:taptap` 使用相对路径，输出 `dist-taptap/`，并写入 `game.json`、中英语言包和 3:4 `cover.webp`。打包时会去掉 favicon / OG / JSON-LD / `sr-only` / `noscript` 以及全部 `muyu-3d.pages.dev` 外链。
 - `build:douyin` 输出 `dist-douyin/`，运行时探测全局 `dy`，失败时回退到本地存储与网页震动。
+- `build:xhs` 输出 `dist-xhs/`，并打成 `release/xhs-muyu.zip`。产物是经典 IIFE 脚本，语言包和 `muyu.glb` 都编进 JS，包内不保留 `.glb`。
+- `build:bilibili-toy` 输出 `dist-bilibili-toy/`，可选 ZIP 在 `release/bilibili-toy-muyu.zip`。自定义祈福输入关闭，只保留 6 个预设。
+- `build:taptap-cn` 输出 `dist-taptap-cn/`，单层 ZIP 在 `release/taptap-cn-muyu.zip`，不含 `game.json`。
 - 游戏代码只通过 `PlatformBridge` 读写存档、安全区、生命周期、音频和震动。TapTap 信息流里演示模式不会写玩家存档。

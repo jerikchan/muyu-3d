@@ -62,9 +62,25 @@ function parseSafe(snapshot: DouyinSafeSnapshot | null | undefined): SafeArea {
     left: Number(area.left) || 0,
   }
   if (snapshot.hasAvoidAreas && Array.isArray(snapshot.avoidAreas)) {
+    const width = window.innerWidth || 720
+    const height = window.innerHeight || 1560
     for (const avoid of snapshot.avoidAreas) {
-      safe.top = Math.max(safe.top, Number(avoid.bottom) || 0)
-      safe.left = Math.max(safe.left, Number(avoid.right) || 0)
+      const left = Number(avoid.left) || 0
+      const top = Number(avoid.top) || 0
+      const right = Number(avoid.right) || 0
+      const bottom = Number(avoid.bottom) || 0
+      if (top <= height / 2) {
+        safe.top = Math.max(safe.top, bottom)
+      }
+      if (bottom >= height / 2) {
+        safe.bottom = Math.max(safe.bottom, Math.max(0, height - top))
+      }
+      if (left <= width / 2) {
+        safe.left = Math.max(safe.left, right)
+      }
+      if (right >= width / 2) {
+        safe.right = Math.max(safe.right, Math.max(0, width - left))
+      }
     }
   }
   return safe
