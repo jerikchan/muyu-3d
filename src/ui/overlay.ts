@@ -477,6 +477,9 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       const active = card.dataset.style === styleId
       card.classList.toggle('is-active', active)
       card.setAttribute('aria-selected', String(active))
+      if (active) {
+        card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
     }
     renderPalettes(styleId, palette.id)
   }
