@@ -19,13 +19,19 @@
           <h1>3D 木鱼</h1>
           <p>拖动 360° 旋转 · 轻点敲击</p>
         </div>
-        <div class="merit" id="merit" aria-live="polite">
-          <span class="merit-label">功德</span>
-          <span class="merit-count" id="merit-count">0</span>
+        <div class="hud-merit-stack">
+          <div class="merit" id="merit" aria-live="polite">
+            <span class="merit-label">功德</span>
+            <span class="merit-count" id="merit-count">0</span>
+          </div>
+          <button type="button" class="autotap-quick" id="autotap-quick" hidden aria-pressed="false">
+            连敲 · 关
+          </button>
         </div>
       </header>
 
-      <div class="merit-pop" id="merit-pop" hidden>功德 +1</div>
+      <div class="blessing-layer" id="blessing-layer" aria-hidden="true"></div>
+      <div class="toast" id="toast" hidden role="status"></div>
 
       <nav class="hud-bottom" aria-label="木鱼控制">
         <button type="button" class="style-pill" id="style-pill" aria-expanded="false" aria-controls="style-drawer">
@@ -61,6 +67,29 @@
             <h2>选择风格与配色</h2>
           </div>
           <button type="button" class="drawer-close" id="drawer-close" aria-label="收起画风面板">收起</button>
+        </div>
+        <div class="palette-block blessing-block">
+          <p class="palette-kicker">祈福文案</p>
+          <div class="palette-row" id="blessing-presets" role="group" aria-label="祈福预设"></div>
+          <label class="blessing-field">
+            <span class="sr-only">自定义祈福文案</span>
+            <input
+              id="blessing-input"
+              type="text"
+              maxlength="32"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="功德 +1"
+            />
+          </label>
+        </div>
+        <div class="palette-block autotap-panel is-locked" id="autotap-panel">
+          <p class="palette-kicker">连敲挂机</p>
+          <p class="autotap-status" id="autotap-status">连敲挂机 · 功德 > 99 解锁 (当前 0/100)</p>
+          <button type="button" class="autotap-toggle" id="autotap-toggle" aria-pressed="false">
+            连敲挂机 · 未解锁
+          </button>
+          <div class="palette-row" id="autotap-speeds" role="group" aria-label="连敲节奏"></div>
         </div>
         <div class="style-cards" id="style-cards" role="listbox" aria-label="画风"></div>
         <div class="palette-block">
