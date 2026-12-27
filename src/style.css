@@ -47,7 +47,6 @@ body,
   overscroll-behavior: none;
   background: var(--page);
   color: var(--ink);
-  touch-action: none;
 }
 
 #stage {
@@ -568,7 +567,7 @@ body.is-immersive .immersive-restore:active {
   pointer-events: auto;
 }
 
-/* 独立半屏浮层：约 50% 屏高，切风格与木棒时上半屏木鱼实时可见 */
+/* 竖屏从底部展开；短屏横屏切换为左侧全高面板 */
 .half-sheet {
   position: absolute;
   left: 50%;
@@ -696,6 +695,7 @@ body.is-immersive .immersive-restore:active {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   padding-bottom: 4px;
@@ -1026,5 +1026,57 @@ body.is-immersive .immersive-restore:active {
 @media (min-width: 521px) {
   .style-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 700px) {
+  .half-sheet {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: min(440px, 48vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    padding: calc(10px + var(--safe-top)) calc(24px + var(--safe-right))
+      calc(10px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    border-radius: 0 24px 24px 0;
+    border-bottom: 1px solid var(--panel-border);
+    transform: translateX(-105%);
+  }
+
+  .half-sheet.is-open {
+    transform: translateX(0);
+  }
+
+  .sheet-handle {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 24px;
+    height: 80px;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    opacity: 1;
+    transform: translateY(-50%);
+    cursor: ew-resize;
+  }
+
+  .sheet-handle::before {
+    position: absolute;
+    top: 20px;
+    left: 10px;
+    width: 4px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--ink-soft);
+    opacity: 0.42;
+    content: "";
+  }
+
+  .style-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

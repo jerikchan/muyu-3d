@@ -233,24 +233,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
   }
 
-  const scrollActiveCard = () => {
-    const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
-    if (!active) {
-      return
-    }
-    const body = appearanceSheet.querySelector<HTMLElement>('.sheet-body')
-    if (!body) {
-      return
-    }
-    const top = active.offsetTop - body.offsetTop
-    const bottom = top + active.offsetHeight
-    if (top < body.scrollTop) {
-      body.scrollTop = Math.max(0, top - 12)
-    } else if (bottom > body.scrollTop + body.clientHeight) {
-      body.scrollTop = bottom - body.clientHeight + 12
-    }
-  }
-
   const setActiveSheet = (next: SheetId | null) => {
     if (next && immersive) {
       setImmersive(false)
@@ -268,9 +250,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
         sheet.hidden = false
         requestAnimationFrame(() => {
           sheet.classList.add('is-open')
-          if (id === 'appearance') {
-            scrollActiveCard()
-          }
         })
       } else {
         sheet.classList.remove('is-open')
@@ -326,9 +305,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       panel.hidden = !active
       panel.classList.toggle('is-active', active)
     }
-    if (tabId === 'styles') {
-      requestAnimationFrame(scrollActiveCard)
-    }
   }
   for (const tab of tabs) {
     tab.addEventListener('click', () => {
@@ -338,7 +314,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     })
   }
 
-  // Drag-down-to-close on both half-sheets
+  // Drag down to close bottom sheets, or left to close landscape side sheets.
   for (const id of ['appearance', 'blessing'] as const) {
     const sheet = sheets[id]
     const handle = sheet.querySelector<HTMLElement>(`[data-sheet-handle="${id}"]`)
@@ -346,9 +322,15 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     closeBtn?.addEventListener('click', () => setActiveSheet(null))
 
     if (handle) {
+      let dragStartX = 0
       let dragStartY = 0
       let dragDelta = 0
+      let dragAxis: 'horizontal' | 'vertical' = 'vertical'
       handle.addEventListener('pointerdown', (event) => {
+        dragAxis = window.matchMedia('(orientation: landscape) and (max-height: 700px)').matches
+          ? 'horizontal'
+          : 'vertical'
+        dragStartX = event.clientX
         dragStartY = event.clientY
         dragDelta = 0
         handle.setPointerCapture(event.pointerId)
@@ -357,8 +339,14 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
         if (!handle.hasPointerCapture(event.pointerId)) {
           return
         }
-        dragDelta = Math.max(0, event.clientY - dragStartY)
-        sheet.style.transform = `translate(-50%, ${dragDelta}px)`
+        dragDelta =
+          dragAxis === 'horizontal'
+            ? Math.max(0, dragStartX - event.clientX)
+            : Math.max(0, event.clientY - dragStartY)
+        sheet.style.transform =
+          dragAxis === 'horizontal'
+            ? `translateX(${-dragDelta}px)`
+            : `translate(-50%, ${dragDelta}px)`
       })
       const endDrag = (event: PointerEvent) => {
         if (!handle.hasPointerCapture(event.pointerId)) {
@@ -660,9 +648,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       const active = card.dataset.style === styleId
       card.classList.toggle('is-active', active)
       card.setAttribute('aria-selected', String(active))
-      if (active && activeSheet === 'appearance') {
-        scrollActiveCard()
-      }
     }
     renderPalettes(styleId, palette.id)
   }
