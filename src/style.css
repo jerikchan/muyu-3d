@@ -1030,6 +1030,46 @@ body.is-immersive .immersive-restore:active {
 }
 
 @media (orientation: landscape) and (max-height: 700px) {
+  .hud-top {
+    top: 50%;
+    right: auto;
+    left: calc(12px + var(--safe-left));
+    width: max-content;
+    transform: translateY(-50%);
+    justify-content: flex-start;
+  }
+
+  .merit-center {
+    align-items: flex-start;
+  }
+
+  .hud-hint {
+    max-width: min(180px, 28vw);
+    text-align: left;
+  }
+
+  .hud-bottom {
+    top: 50%;
+    right: calc(12px + var(--safe-right));
+    bottom: auto;
+    left: auto;
+    transform: translateY(-50%);
+  }
+
+  body.drawer-open .hud-bottom,
+  body.is-immersive .hud-bottom {
+    transform: translateX(16px);
+  }
+
+  .zen-dock {
+    flex-direction: column;
+  }
+
+  .dock-divider {
+    width: 18px;
+    height: 1px;
+  }
+
   .half-sheet {
     top: 0;
     right: auto;

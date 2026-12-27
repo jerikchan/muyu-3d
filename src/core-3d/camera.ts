@@ -85,8 +85,14 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     controls.update()
 
     if (drawerOpen) {
-      const yShift = aspect < 1 ? height * 0.22 : height * 0.16
-      camera.setViewOffset(width, height, 0, yShift, width, height)
+      const sideDrawer = aspect > 1 && height <= 700
+      if (sideDrawer) {
+        const panelWidth = Math.min(440, width * 0.48)
+        camera.setViewOffset(width, height, -panelWidth * 0.5, 0, width, height)
+      } else {
+        const yShift = aspect < 1 ? height * 0.22 : height * 0.16
+        camera.setViewOffset(width, height, 0, yShift, width, height)
+      }
     } else {
       camera.clearViewOffset()
     }
