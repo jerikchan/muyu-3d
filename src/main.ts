@@ -58,10 +58,15 @@ async function boot(): Promise<void> {
   }
 
   const bridge = await createPlatformBridge()
+  document.documentElement.dataset.platform = bridge.id
   await bridge.init()
   bindPersistStore(bridge.storage)
-  applySafeAreaVars(bridge.viewport.getSafeArea())
-  bridge.viewport.onSafeAreaChange(applySafeAreaVars)
+  // Native Web safe-area env() values track the current viewport automatically.
+  // Only embedded hosts need to override them with their SDK-provided insets.
+  if (bridge.id !== 'web') {
+    applySafeAreaVars(bridge.viewport.getSafeArea())
+    bridge.viewport.onSafeAreaChange(applySafeAreaVars)
+  }
 
   const applyUiLocale = async (locale: LocaleId) => {
     await loadLocale(locale)
