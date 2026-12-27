@@ -988,6 +988,52 @@ body.is-immersive .immersive-restore:active {
   opacity: 0;
 }
 
+.webgl-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 24, 18, 0.32);
+  backdrop-filter: blur(8px);
+}
+
+.webgl-fallback[hidden] {
+  display: none;
+}
+
+.webgl-fallback-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-align: center;
+}
+
+.webgl-fallback-text {
+  margin: 0;
+  font-size: 14px;
+}
+
+.webgl-fallback-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--chip-active-bg);
+  color: var(--chip-active-fg);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hud-top,
   .hud-bottom,
@@ -1033,24 +1079,32 @@ body.is-immersive .immersive-restore:active {
   .hud-top {
     top: 50%;
     right: auto;
-    left: calc(12px + var(--safe-left));
+    left: calc(14px + var(--safe-left));
     width: max-content;
     transform: translateY(-50%);
     justify-content: flex-start;
   }
 
+  body.drawer-open .hud-top {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-12px, -50%);
+  }
+
   .merit-center {
     align-items: flex-start;
+    gap: 8px;
   }
 
   .hud-hint {
-    max-width: min(180px, 28vw);
+    max-width: min(176px, 26vw);
     text-align: left;
+    text-shadow: 0 1px 6px rgba(255, 255, 255, 0.45);
   }
 
   .hud-bottom {
     top: 50%;
-    right: calc(12px + var(--safe-right));
+    right: calc(14px + var(--safe-right));
     bottom: auto;
     left: auto;
     transform: translateY(-50%);
@@ -1058,16 +1112,27 @@ body.is-immersive .immersive-restore:active {
 
   body.drawer-open .hud-bottom,
   body.is-immersive .hud-bottom {
-    transform: translateX(16px);
+    transform: translate(16px, -50%);
   }
 
   .zen-dock {
     flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 24px;
+  }
+
+  .dock-btn {
+    width: 100%;
+    min-width: 78px;
+    justify-content: center;
+    border-radius: 18px;
   }
 
   .dock-divider {
-    width: 18px;
+    width: 24px;
     height: 1px;
+    margin: 2px 0;
   }
 
   .half-sheet {
@@ -1075,7 +1140,7 @@ body.is-immersive .immersive-restore:active {
     right: auto;
     bottom: 0;
     left: 0;
-    width: min(440px, 48vw);
+    width: min(420px, 47vw);
     height: 100vh;
     height: 100dvh;
     max-height: none;

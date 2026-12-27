@@ -35,6 +35,8 @@
     "malletLabel": "木棒",
     "loading": "正在请出木鱼…",
     "loadError": "木鱼加载失败",
+    "webglRecovering": "画面正在恢复，功德进度已保留",
+    "webglRetry": "重新加载画面",
     "styles": {
       "cel-botw": {
         "name": "旷野赛璐璐",

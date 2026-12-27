@@ -35,6 +35,8 @@
     "malletLabel": "Mallet",
     "loading": "Inviting the wooden fish…",
     "loadError": "The wooden fish failed to load",
+    "webglRecovering": "Restoring the scene. Your merit progress is saved.",
+    "webglRetry": "Reload scene",
     "styles": {
       "cel-botw": {
         "name": "Wild Cel Shading",
