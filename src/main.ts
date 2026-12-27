@@ -265,6 +265,7 @@ async function boot(): Promise<void> {
       overlay.setMerit(count)
       pushHeartbeat()
     },
+    onFirstFrame: bridge.id === 'web' ? () => overlay.hideLoader() : undefined,
     onImpact: (feedback) => overlay.spawnBlessing(feedback.x, feedback.y),
     onHumanStrike: () => {
       personalScore += 1
@@ -316,7 +317,7 @@ async function boot(): Promise<void> {
   overlay.syncMallet(app.getMalletId())
   overlay.setMerit(app.getMerit(), { silent: true })
   overlay.syncAutoTap(app.isAutoTapEnabled())
-  overlay.hideLoader()
+  if (bridge.id !== 'web') overlay.hideLoader()
 
   const holdParam = params.get('holdStrike')
   if (holdParam) {

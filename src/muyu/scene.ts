@@ -69,6 +69,7 @@ export interface MuyuAppOptions {
   initialAutoTapSpeed?: AutoTapSpeedId
   persistMerit?: boolean
   onMerit: (count: number) => void
+  onFirstFrame?: () => void
   onImpact?: (feedback: StrikeFeedback) => void
   onHumanStrike?: () => void
   onAutoTapChange?: (enabled: boolean) => void
@@ -119,6 +120,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   let lastTime = performance.now()
   const started = performance.now()
   const strikePoint = new THREE.Vector3()
+  let firstFrameRendered = false
   let frameHandle: number | null = null
   let contextLost = false
   let restoreTimer: number | null = null
@@ -319,6 +321,10 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     mallet.update(dt, (now - started) / 1000)
     host.update(dt, (now - started) / 1000)
     host.render()
+    if (!firstFrameRendered) {
+      firstFrameRendered = true
+      options.onFirstFrame?.()
+    }
     frameHandle = requestAnimationFrame(tick)
   }
 

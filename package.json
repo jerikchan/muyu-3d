@@ -6,7 +6,8 @@
   "scripts": {
     "generate:model": "python3 scripts/generate-muyu-glb.py",
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/build-pwa.mjs",
+    "test:pwa": "node --test scripts/pwa.test.mjs",
     "build:taptap": "tsc && VITE_PLATFORM=taptap-play vite build && node scripts/package-taptap.mjs",
     "build:taptap-cn": "tsc && VITE_PLATFORM=taptap-cn vite build && node scripts/package-cn-platforms.mjs --target taptap-cn",
     "build:douyin": "tsc && VITE_PLATFORM=douyin-xiaozhan vite build && node scripts/package-douyin.mjs",
