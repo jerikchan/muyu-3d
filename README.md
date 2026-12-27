@@ -196,3 +196,15 @@ npm run build:douyin
 - `build:taptap` 使用相对路径，输出 `dist-taptap/`，并写入 `game.json`、中英语言包和 3:4 `cover.webp`。
 - `build:douyin` 输出 `dist-douyin/`，运行时探测全局 `dy`，失败时回退到本地存储与网页震动。
 - 游戏代码只通过 `PlatformBridge` 读写存档、安全区、生命周期、音频和震动。TapTap 信息流里演示模式不会写玩家存档。
+
+## Web PWA / iOS 主屏幕应用
+
+标准 `npm run build` 在 Vite 构建后生成 Web 专用的 `dist/sw.js`、版本化离线清单、Cloudflare Pages 缓存头和 iOS 横竖屏启动图。TapTap、抖音、小红书等独立构建命令不执行这一步。
+
+- 首次联网访问完成后，Service Worker 在空闲阶段注册并预缓存应用入口、所有构建产物 JS/CSS、GLB 和语言包。
+- 重新打开时优先使用当前完整版本的缓存；新部署的资源逐个校验内容哈希，全部成功后才可以激活。正在运行的页面不强制刷新，关闭旧页面后下次启动切换版本。
+- 清理仅限本应用的旧版本 Cache Storage，不清理 localStorage 或用户功德存档。
+- iOS 启动图由现有图标在构建时自动生成，匹配常见 iPhone/iPad 分辨率。未匹配机型仍有 HTML 内联启动占位；占位在 WebGL 实际绘制第一帧后消失。
+- iOS 可能在存储压力下清理缓存；首次离线访问前需联网打开并等待缓存安装完毕。
+
+测试缓存构建、离线服务及失败更新回滚：`npm run test:pwa`。
