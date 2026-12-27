@@ -165,10 +165,35 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   applyPresentation(DEFAULT_STYLE_ID)
   applyMallet(DEFAULT_MALLET_ID)
 
-  const resize = () => {
-    studio.resize()
-    frameScene()
+  // A dynamic CSS viewport may settle after window.resize (especially on iOS).
+  // Keep the drawing buffer, camera projection and postprocessing targets in
+  // lockstep with the actual canvas before drawing any frame.
+  let viewportWidth = 0
+  let viewportHeight = 0
+  let viewportDpr = 0
+  const syncViewport = () => {
+    if (contextLost) return false
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    if (width <= 0 || height <= 0) return false
+    if (width === viewportWidth && height === viewportHeight && dpr === viewportDpr) return false
+    studio.resize(width, height, dpr)
+    rig.resize(width, height)
     host.resize()
+    viewportWidth = width
+    viewportHeight = height
+    viewportDpr = dpr
+    return true
+  }
+
+  const resize = () => {
+    // ResizeObserver runs before paint, after layout. Redraw the same scene
+    // rather than letting the browser stretch the previous drawing buffer.
+    if (syncViewport() && firstFrameRendered && running && bridge.lifecycle.isRunning()) {
+      host.update(0, (performance.now() - started) / 1000)
+      host.render()
+    }
   }
 
   const fallback = document.querySelector<HTMLElement>('#webgl-fallback')
@@ -307,12 +332,16 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointerup', onPointerUp)
   window.addEventListener('resize', resize)
+  window.visualViewport?.addEventListener('resize', resize)
+  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
+  resizeObserver?.observe(canvas)
 
   const tick = (now: number) => {
     frameHandle = null
     if (!running || contextLost || !bridge.lifecycle.isRunning()) {
       return
     }
+    syncViewport()
     const dt = Math.min(0.033, (now - lastTime) / 1000)
     lastTime = now
     rig.controls.update()
@@ -363,6 +392,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
 
   const onContextRestored = () => {
     contextLost = false
+    viewportWidth = viewportHeight = viewportDpr = 0
     if (restoreTimer !== null) {
       window.clearTimeout(restoreTimer)
       restoreTimer = null
@@ -539,6 +569,8 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
       window.removeEventListener('resize', resize)
+      window.visualViewport?.removeEventListener('resize', resize)
+      resizeObserver?.disconnect()
       autoTap.dispose()
       mallet.dispose()
       host.dispose()

@@ -12,12 +12,12 @@ const hash = (buffer) => createHash('sha256').update(buffer).digest('hex')
 const head = `<!-- muyu-pwa-start -->
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <style id="pwa-critical">
-html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#f5e6c8}
+html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:var(--page,#dde8d0)}
 #stage{display:block;width:100%;height:100%}
-#loader{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#f5e6c8;color:#51462f;font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.08em;opacity:1;visibility:visible;pointer-events:none;transition:opacity 220ms ease,visibility 0s linear 220ms}
-#loader::before{content:"";width:96px;height:96px;border-radius:16px;background:center/contain no-repeat url("/icon-192.png")}
-#loader.is-done{opacity:0;visibility:hidden}
-@media(prefers-reduced-motion:reduce){#loader{transition:none}}
+#loader{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:transparent;color:var(--ink-soft,#51462f);font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.08em;opacity:0;visibility:hidden;pointer-events:none;transition:none;animation:muyu-show-loader 1ms linear 1200ms forwards}
+@keyframes muyu-show-loader{to{opacity:1;visibility:visible}}
+#loader.is-done{animation:none;opacity:0;visibility:hidden}
+#loader.is-error{animation:none;opacity:1;visibility:visible}
 </style>
 <script>
 if ("serviceWorker" in navigator && window.isSecureContext) {

@@ -432,5 +432,6 @@ void boot().catch(() => {
   const loader = document.querySelector<HTMLElement>('#loader')
   if (loader) {
     loader.textContent = t('ui.loadError', '木鱼加载失败')
+    loader.classList.add('is-error')
   }
 })

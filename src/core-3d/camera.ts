@@ -11,7 +11,7 @@ export interface OrbitRig {
   setOrbitEnabled: (enabled: boolean) => void
   applyBreathing: (elapsed: number, enabled: boolean) => void
   reset: () => void
-  resize: () => void
+  resize: (width?: number, height?: number) => void
   dispose: () => void
 }
 
@@ -47,9 +47,10 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
   let drawerOpen = false
   let contentBounds: THREE.Box3 | null = null
 
-  const frameDefault = () => {
-    const width = canvas.clientWidth || window.innerWidth
-    const height = canvas.clientHeight || window.innerHeight
+  const frameDefault = (
+    width = canvas.clientWidth || window.innerWidth,
+    height = canvas.clientHeight || window.innerHeight,
+  ) => {
     const aspect = width / Math.max(height, 1)
     camera.fov = activeView.fov
     camera.aspect = aspect
@@ -99,8 +100,8 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     camera.updateProjectionMatrix()
   }
 
-  const resize = () => {
-    frameDefault()
+  const resize = (width?: number, height?: number) => {
+    frameDefault(width, height)
   }
 
   const reset = () => {
