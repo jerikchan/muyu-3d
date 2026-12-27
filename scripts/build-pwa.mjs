@@ -23,7 +23,18 @@ html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#f5e6c
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", function () {
     function register() {
-      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(function (error) {
+      var root = document.documentElement;
+      root.dataset.pwaCache = "installing";
+      navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(function (registration) {
+        var worker = registration.installing;
+        if (worker) worker.addEventListener("statechange", function () {
+          if (worker.state === "redundant" && !registration.active) root.dataset.pwaCache = "error";
+        });
+        navigator.serviceWorker.ready.then(function () {
+          root.dataset.pwaCache = "ready";
+        });
+      }).catch(function (error) {
+        root.dataset.pwaCache = "error";
         console.warn("Muyu offline cache is unavailable:", error);
       });
     }
