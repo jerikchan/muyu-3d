@@ -1,10 +1,40 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { prepareCelAttributes } from '../styles/celAttributes'
+
+interface EncodedGlbPayload {
+  encoding?: string
+  data?: string
+}
+
+function decodeBase64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes.buffer
+}
+
+async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
+  if (url.endsWith('.json')) {
+    const response = await fetch(url)
+    if (!response.ok) {
+      throw new Error(`Failed to fetch encoded GLB model: ${url} (${response.status})`)
+    }
+    const payload = (await response.json()) as EncodedGlbPayload
+    if (!payload.data || payload.encoding !== 'base64') {
+      throw new Error(`Invalid encoded GLB payload in ${url}`)
+    }
+    const buffer = decodeBase64ToArrayBuffer(payload.data)
+    return loader.parseAsync(buffer, '')
+  }
+  return loader.loadAsync(url)
+}
 
 export async function loadMuyuModel(url: string): Promise<THREE.Group> {
   const loader = new GLTFLoader()
-  const gltf = await loader.loadAsync(url)
+  const gltf = await loadGltf(loader, url)
   const root = gltf.scene
   root.name = 'MuyuRoot'
 

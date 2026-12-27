@@ -8,7 +8,12 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "build:taptap": "tsc && VITE_PLATFORM=taptap-play vite build && node scripts/package-taptap.mjs",
+    "build:taptap-cn": "tsc && VITE_PLATFORM=taptap-cn vite build && node scripts/package-cn-platforms.mjs --target taptap-cn",
     "build:douyin": "tsc && VITE_PLATFORM=douyin-xiaozhan vite build && node scripts/package-douyin.mjs",
+    "build:douyin-card": "tsc && VITE_PLATFORM=douyin-interest-card vite build && node scripts/package-cn-platforms.mjs --target douyin-card",
+    "build:xhs": "tsc && VITE_PLATFORM=xhs-minitool vite build && node scripts/package-cn-platforms.mjs --target xhs",
+    "build:bilibili": "tsc && VITE_PLATFORM=bilibili-toy vite build && node scripts/package-cn-platforms.mjs --target bilibili-toy",
+    "build:cn-all": "npm run build:xhs && npm run build:bilibili && npm run build:douyin-card && npm run build:taptap-cn",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

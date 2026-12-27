@@ -66,6 +66,7 @@ async function boot(): Promise<void> {
   const applyUiLocale = async (locale: LocaleId) => {
     await loadLocale(locale)
     applyDomI18n()
+    applyTapOnlyHint(locale)
     overlay.refreshLocale()
     if (app) {
       overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
@@ -231,7 +232,28 @@ async function boot(): Promise<void> {
     meritOverride ??
     (typeof snapshot?.merit === 'number' ? snapshot.merit : savedMerit)
 
-  const modelUrl = `${import.meta.env.BASE_URL}models/muyu.glb`
+  if (bridge.tapOnly) {
+    document.body.dataset.tapOnly = '1'
+    const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
+    if (resetBtn) {
+      resetBtn.hidden = true
+    }
+  }
+  const applyTapOnlyHint = (locale: LocaleId) => {
+    if (!bridge.tapOnly) {
+      return
+    }
+    const hintEl = document.querySelector<HTMLElement>('[data-i18n="ui.hint"]')
+    if (hintEl) {
+      hintEl.textContent = locale === 'en' ? 'Tap anywhere to strike' : '轻点敲击 · 功德 +1'
+    }
+  }
+  applyTapOnlyHint(savedLocale ?? bridge.i18n.getLocale())
+
+  const modelUrl =
+    bridge.id === 'xhs-minitool'
+      ? `${import.meta.env.BASE_URL}models/muyu-glb.json`
+      : `${import.meta.env.BASE_URL}models/muyu.glb`
   app = await createMuyuApp({
     canvas,
     modelUrl,

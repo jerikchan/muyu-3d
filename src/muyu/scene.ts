@@ -262,6 +262,12 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     downId = event.pointerId
   }
 
+  const tapOnly = bridge.tapOnly === true
+  const tapMoveLimit = tapOnly ? 16 : TAP_MOVE_PX
+  if (tapOnly) {
+    rig.setOrbitEnabled(false)
+  }
+
   const onPointerUp = (event: PointerEvent) => {
     if (downId !== event.pointerId) {
       return
@@ -272,10 +278,10 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     if (!interactive) {
       return
     }
-    if (dx * dx + dy * dy > TAP_MOVE_PX * TAP_MOVE_PX) {
+    if (dx * dx + dy * dy > tapMoveLimit * tapMoveLimit) {
       return
     }
-    const hit = hitTarget(event.clientX, event.clientY)
+    const hit = hitTarget(event.clientX, event.clientY) ?? (tapOnly ? defaultStrikePoint() : null)
     if (hit) {
       strikeAt(hit, true)
     }
@@ -363,7 +369,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     },
     setInteractive: (enabled) => {
       interactive = enabled
-      rig.setOrbitEnabled(enabled)
+      rig.setOrbitEnabled(enabled && !tapOnly)
     },
     setDemoMotion: (enabled) => {
       demoMotion = enabled

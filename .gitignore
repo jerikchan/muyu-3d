@@ -26,3 +26,8 @@ __pycache__/
 *.njsproj
 *.sln
 *.sw?
+dist-xhs
+dist-bilibili-toy
+dist-douyin-card
+dist-taptap-cn
+releases

@@ -21,6 +21,8 @@ import {
   type StyleUiTheme,
 } from '../styles'
 
+export type SheetId = 'appearance' | 'blessing'
+
 export interface OverlayHandlers {
   onAutoRotate: (enabled: boolean) => void
   onReset: () => void
@@ -40,7 +42,7 @@ export interface OverlayApi {
   syncStyle: (styleId: string, subPaletteId: string) => void
   syncMallet: (malletId: MalletId) => void
   syncAutoTap: (enabled: boolean) => void
-  openDrawer: () => void
+  openDrawer: (sheet?: SheetId) => void
   closeDrawer: () => void
   enterImmersive: () => void
   exitImmersive: () => void
@@ -61,26 +63,25 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const autoBtn = document.querySelector<HTMLButtonElement>('#btn-autorotate')
   const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
   const immersiveBtn = document.querySelector<HTMLButtonElement>('#btn-immersive')
-  const immersiveDrawerBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-drawer')
   const immersiveRestoreBtn = document.querySelector<HTMLButtonElement>('#btn-immersive-restore')
   const loader = document.querySelector<HTMLElement>('#loader')
-  const pill = document.querySelector<HTMLButtonElement>('#style-pill')
+  const appearanceBtn = document.querySelector<HTMLButtonElement>('#btn-sheet-appearance')
+  const blessingBtn = document.querySelector<HTMLButtonElement>('#btn-sheet-blessing')
+  const autoTapDot = document.querySelector<HTMLElement>('#dock-autotap-dot')
   const pillSwatch = document.querySelector<HTMLElement>('#pill-swatch')
   const pillLabel = document.querySelector<HTMLElement>('#pill-label')
   const styleCards = document.querySelector<HTMLElement>('#style-cards')
   const paletteGroup = document.querySelector<HTMLElement>('#palette-switcher')
   const malletGroup = document.querySelector<HTMLElement>('#mallet-switcher')
-  const drawer = document.querySelector<HTMLElement>('#style-drawer')
-  const backdrop = document.querySelector<HTMLElement>('#style-drawer-backdrop')
-  const closeBtn = document.querySelector<HTMLButtonElement>('#drawer-close')
-  const handle = document.querySelector<HTMLElement>('#drawer-handle')
+  const appearanceSheet = document.querySelector<HTMLElement>('#sheet-appearance')
+  const blessingSheet = document.querySelector<HTMLElement>('#sheet-blessing')
+  const backdrop = document.querySelector<HTMLElement>('#sheet-backdrop')
   const blessingPresets = document.querySelector<HTMLElement>('#blessing-presets')
   const blessingInput = document.querySelector<HTMLInputElement>('#blessing-input')
   const autoTapPanel = document.querySelector<HTMLElement>('#autotap-panel')
   const autoTapStatus = document.querySelector<HTMLElement>('#autotap-status')
   const autoTapToggle = document.querySelector<HTMLButtonElement>('#autotap-toggle')
   const autoTapSpeeds = document.querySelector<HTMLElement>('#autotap-speeds')
-  const autoTapQuick = document.querySelector<HTMLButtonElement>('#autotap-quick')
   const localeBtn = document.querySelector<HTMLButtonElement>('#btn-locale')
   const toast = document.querySelector<HTMLElement>('#toast')
   const demoTap = document.querySelector<HTMLElement>('#demo-tap')
@@ -92,26 +93,25 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     !autoBtn ||
     !resetBtn ||
     !immersiveBtn ||
-    !immersiveDrawerBtn ||
     !immersiveRestoreBtn ||
     !loader ||
-    !pill ||
+    !appearanceBtn ||
+    !blessingBtn ||
+    !autoTapDot ||
     !pillSwatch ||
     !pillLabel ||
     !styleCards ||
     !paletteGroup ||
     !malletGroup ||
-    !drawer ||
+    !appearanceSheet ||
+    !blessingSheet ||
     !backdrop ||
-    !closeBtn ||
-    !handle ||
     !blessingPresets ||
     !blessingInput ||
     !autoTapPanel ||
     !autoTapStatus ||
     !autoTapToggle ||
     !autoTapSpeeds ||
-    !autoTapQuick ||
     !localeBtn ||
     !toast ||
     !demoTap
@@ -119,11 +119,18 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     throw new Error('Overlay markup is incomplete')
   }
 
+  const sheets: Record<SheetId, HTMLElement> = {
+    appearance: appearanceSheet,
+    blessing: blessingSheet,
+  }
+  const sheetButtons: Record<SheetId, HTMLButtonElement> = {
+    appearance: appearanceBtn,
+    blessing: blessingBtn,
+  }
+
   let autoRotate = false
-  let drawerOpen = false
+  let activeSheet: SheetId | null = null
   let immersive = false
-  let dragStartY = 0
-  let dragDelta = 0
   let meritValue = 0
   let autoTapOn = false
   let autoTapSpeed: AutoTapSpeedId = 'zen'
@@ -159,13 +166,39 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     }
     return raw
   }
+
+  const syncLocalizedStaticLabels = () => {
+    const isEn = getActiveLocale() === 'en'
+    const map: Array<[string, string, string]> = [
+      ['#dock-appearance-label', '外观', 'Style'],
+      ['#dock-blessing-label', '祈福', 'Bless'],
+      ['#sheet-appearance-title', '外观', 'Appearance'],
+      ['#sheet-blessing-title', '祈福与挂机', 'Blessing & Auto'],
+      ['#sheet-blessing-subtitle', '自定义漂浮文案 · 连敲节奏', 'Floating text · Auto-tap'],
+      ['#tab-styles', '风格配色', 'Styles'],
+      ['#tab-mallets', '木棒', 'Mallets'],
+      ['#tab-view', '视角与语言', 'View & Lang'],
+      ['#label-autorotate', '自动旋转', 'Auto-rotate'],
+      ['#label-reset', '重置视角', 'Reset view'],
+      ['#label-locale-kicker', '界面语言', 'Language'],
+    ]
+    for (const [selector, zh, en] of map) {
+      const el = document.querySelector<HTMLElement>(selector)
+      if (el) {
+        el.textContent = isEn ? en : zh
+      }
+    }
+  }
+
   const syncLocaleToggle = () => {
     const locale = getActiveLocale()
     localeBtn.setAttribute('aria-pressed', String(locale === 'en'))
     for (const option of localeBtn.querySelectorAll<HTMLElement>('.locale-option')) {
       option.classList.toggle('is-active', option.dataset.locale === locale)
     }
+    syncLocalizedStaticLabels()
   }
+
   let toastTimer = 0
   let floatSerial = 0
 
@@ -200,9 +233,77 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
   }
 
+  const scrollActiveCard = () => {
+    const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
+    if (!active) {
+      return
+    }
+    const body = appearanceSheet.querySelector<HTMLElement>('.sheet-body')
+    if (!body) {
+      return
+    }
+    const top = active.offsetTop - body.offsetTop
+    const bottom = top + active.offsetHeight
+    if (top < body.scrollTop) {
+      body.scrollTop = Math.max(0, top - 12)
+    } else if (bottom > body.scrollTop + body.clientHeight) {
+      body.scrollTop = bottom - body.clientHeight + 12
+    }
+  }
+
+  const setActiveSheet = (next: SheetId | null) => {
+    if (next && immersive) {
+      setImmersive(false)
+    }
+    const wasOpen = activeSheet !== null
+    activeSheet = next
+
+    for (const id of ['appearance', 'blessing'] as const) {
+      const sheet = sheets[id]
+      const btn = sheetButtons[id]
+      const isOpen = next === id
+      btn.setAttribute('aria-expanded', String(isOpen))
+      sheet.setAttribute('aria-hidden', String(!isOpen))
+      if (isOpen) {
+        sheet.hidden = false
+        requestAnimationFrame(() => {
+          sheet.classList.add('is-open')
+          if (id === 'appearance') {
+            scrollActiveCard()
+          }
+        })
+      } else {
+        sheet.classList.remove('is-open')
+        window.setTimeout(() => {
+          if (activeSheet !== id) {
+            sheet.hidden = true
+          }
+        }, 280)
+      }
+    }
+
+    const nowOpen = next !== null
+    if (nowOpen) {
+      backdrop.hidden = false
+      requestAnimationFrame(() => backdrop.classList.add('is-open'))
+    } else {
+      backdrop.classList.remove('is-open')
+      window.setTimeout(() => {
+        if (activeSheet === null) {
+          backdrop.hidden = true
+        }
+      }, 240)
+    }
+
+    document.body.classList.toggle('drawer-open', nowOpen)
+    if (wasOpen !== nowOpen) {
+      handlers.onDrawerChange?.(nowOpen)
+    }
+  }
+
   const setImmersive = (enabled: boolean) => {
-    if (enabled && drawerOpen) {
-      setDrawerOpen(false)
+    if (enabled && activeSheet !== null) {
+      setActiveSheet(null)
     }
     immersive = enabled
     document.body.classList.toggle('is-immersive', enabled)
@@ -211,33 +312,68 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     immersiveRestoreBtn.tabIndex = enabled ? 0 : -1
   }
 
-  const setDrawerOpen = (open: boolean) => {
-    if (open && immersive) {
-      setImmersive(false)
+  // Appearance sheet segmented tabs
+  const tabs = Array.from(appearanceSheet.querySelectorAll<HTMLButtonElement>('.sheet-tab'))
+  const panels = Array.from(appearanceSheet.querySelectorAll<HTMLElement>('.tab-panel'))
+  const setAppearanceTab = (tabId: string) => {
+    for (const tab of tabs) {
+      const active = tab.dataset.tab === tabId
+      tab.classList.toggle('is-active', active)
+      tab.setAttribute('aria-selected', String(active))
     }
-    drawerOpen = open
-    pill.setAttribute('aria-expanded', String(open))
-    drawer.hidden = false
-    backdrop.hidden = false
-    drawer.setAttribute('aria-hidden', String(!open))
-    if (open) {
-      requestAnimationFrame(() => {
-        drawer.classList.add('is-open')
-        backdrop.classList.add('is-open')
-        scrollActiveCard()
+    for (const panel of panels) {
+      const active = panel.dataset.panel === tabId
+      panel.hidden = !active
+      panel.classList.toggle('is-active', active)
+    }
+    if (tabId === 'styles') {
+      requestAnimationFrame(scrollActiveCard)
+    }
+  }
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      if (tab.dataset.tab) {
+        setAppearanceTab(tab.dataset.tab)
+      }
+    })
+  }
+
+  // Drag-down-to-close on both half-sheets
+  for (const id of ['appearance', 'blessing'] as const) {
+    const sheet = sheets[id]
+    const handle = sheet.querySelector<HTMLElement>(`[data-sheet-handle="${id}"]`)
+    const closeBtn = sheet.querySelector<HTMLButtonElement>(`[data-sheet-close="${id}"]`)
+    closeBtn?.addEventListener('click', () => setActiveSheet(null))
+
+    if (handle) {
+      let dragStartY = 0
+      let dragDelta = 0
+      handle.addEventListener('pointerdown', (event) => {
+        dragStartY = event.clientY
+        dragDelta = 0
+        handle.setPointerCapture(event.pointerId)
       })
-    } else {
-      drawer.classList.remove('is-open')
-      backdrop.classList.remove('is-open')
-      window.setTimeout(() => {
-        if (!drawerOpen) {
-          drawer.hidden = true
-          backdrop.hidden = true
+      handle.addEventListener('pointermove', (event) => {
+        if (!handle.hasPointerCapture(event.pointerId)) {
+          return
         }
-      }, 280)
+        dragDelta = Math.max(0, event.clientY - dragStartY)
+        sheet.style.transform = `translate(-50%, ${dragDelta}px)`
+      })
+      const endDrag = (event: PointerEvent) => {
+        if (!handle.hasPointerCapture(event.pointerId)) {
+          return
+        }
+        handle.releasePointerCapture(event.pointerId)
+        sheet.style.transform = ''
+        if (dragDelta > 64) {
+          setActiveSheet(null)
+        }
+        dragDelta = 0
+      }
+      handle.addEventListener('pointerup', endDrag)
+      handle.addEventListener('pointercancel', endDrag)
     }
-    document.body.classList.toggle('drawer-open', open)
-    handlers.onDrawerChange?.(open)
   }
 
   const renderSwatch = (host: HTMLElement, colors: readonly string[]) => {
@@ -277,9 +413,10 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   }
 
   const syncBlessingUi = () => {
-    blessingInput.value = blessingText === DEFAULT_BLESSING && blessingInput.dataset.cleared === '1'
-      ? ''
-      : displayBlessing(blessingText)
+    blessingInput.value =
+      blessingText === DEFAULT_BLESSING && blessingInput.dataset.cleared === '1'
+        ? ''
+        : displayBlessing(blessingText)
     for (const chip of blessingPresets.querySelectorAll<HTMLButtonElement>('.chip.blessing')) {
       chip.classList.toggle('is-active', chip.dataset.blessing === blessingText)
     }
@@ -344,7 +481,12 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     button.textContent = t(`ui.autoTapSpeed.${speed.id}`, speed.name)
     button.addEventListener('click', () => {
       if (meritValue < AUTOTAP_UNLOCK_MERIT) {
-        showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
+        showToast(
+          t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace(
+            '{n}',
+            String(meritValue),
+          ),
+        )
         return
       }
       autoTapSpeed = speed.id
@@ -358,20 +500,22 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   const syncAutoTapUi = () => {
     const open = unlocked()
+    const active = open && autoTapOn
     autoTapPanel.classList.toggle('is-locked', !open)
-    autoTapPanel.classList.toggle('is-active', open && autoTapOn)
+    autoTapPanel.classList.toggle('is-active', active)
     autoTapToggle.disabled = false
-    autoTapToggle.setAttribute('aria-pressed', String(open && autoTapOn))
-    autoTapToggle.textContent = open ? (autoTapOn ? t('ui.autoTapOn', '连敲挂机 · 开') : t('ui.autoTapOff', '连敲挂机 · 关')) : t('ui.autoTapLocked', '连敲挂机 · 未解锁')
+    autoTapToggle.setAttribute('aria-pressed', String(active))
+    autoTapToggle.textContent = open
+      ? autoTapOn
+        ? t('ui.autoTapOn', '连敲挂机 · 开')
+        : t('ui.autoTapOff', '连敲挂机 · 关')
+      : t('ui.autoTapLocked', '连敲挂机 · 未解锁')
     autoTapStatus.textContent = open
       ? autoTapOn
-        ? t('ui.autoTapRunning', '连敲中，按所选节奏自动敲击木鱼')
+        ? t('ui.autoTapRunning', '连敲中，按所选节奏自动敲击')
         : t('ui.autoTapReady', '已解锁，可开启连敲挂机')
-      : t('ui.autoTapLockedStatus', '连敲挂机 · 功德 > 99 解锁 (当前 {n}/100)').replace('{n}', String(meritValue))
-    autoTapQuick.hidden = !open
-    autoTapQuick.setAttribute('aria-pressed', String(open && autoTapOn))
-    autoTapQuick.textContent = autoTapOn ? t('ui.autoTapQuickOn', '连敲 · 开') : t('ui.autoTapQuickOff', '连敲 · 关')
-    autoTapQuick.classList.toggle('is-on', open && autoTapOn)
+      : t('ui.autoTapLockedStatus', '功德 > 99 解锁 ({n}/100)').replace('{n}', String(meritValue))
+    autoTapDot.hidden = !active
     for (const chip of autoTapSpeeds.querySelectorAll<HTMLButtonElement>('.chip.autotap-speed')) {
       chip.classList.toggle('is-active', chip.dataset.speed === autoTapSpeed)
       chip.toggleAttribute('disabled', !open)
@@ -380,7 +524,12 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   const requestAutoTap = (enabled: boolean) => {
     if (!unlocked()) {
-      showToast(t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace('{n}', String(meritValue)))
+      showToast(
+        t('ui.autoTapLockedToast', '连敲挂机将在功德超过 99 后解锁（当前 {n}/100）').replace(
+          '{n}',
+          String(meritValue),
+        ),
+      )
       syncAutoTapUi()
       return
     }
@@ -389,9 +538,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   }
 
   autoTapToggle.addEventListener('click', () => {
-    requestAutoTap(!autoTapOn)
-  })
-  autoTapQuick.addEventListener('click', () => {
     requestAutoTap(!autoTapOn)
   })
 
@@ -455,49 +601,26 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   syncAutoTapUi()
   renderStyleCards()
 
-  pill.addEventListener('click', () => {
-    setDrawerOpen(!drawerOpen)
+  appearanceBtn.addEventListener('click', () => {
+    setActiveSheet(activeSheet === 'appearance' ? null : 'appearance')
   })
-  closeBtn.addEventListener('click', () => setDrawerOpen(false))
-  backdrop.addEventListener('click', () => setDrawerOpen(false))
+  blessingBtn.addEventListener('click', () => {
+    setActiveSheet(activeSheet === 'blessing' ? null : 'blessing')
+  })
+  backdrop.addEventListener('click', () => setActiveSheet(null))
+
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') {
       return
     }
-    if (drawerOpen) {
-      setDrawerOpen(false)
+    if (activeSheet !== null) {
+      setActiveSheet(null)
       return
     }
     if (immersive) {
       setImmersive(false)
     }
   })
-
-  handle.addEventListener('pointerdown', (event) => {
-    dragStartY = event.clientY
-    dragDelta = 0
-    handle.setPointerCapture(event.pointerId)
-  })
-  handle.addEventListener('pointermove', (event) => {
-    if (!handle.hasPointerCapture(event.pointerId)) {
-      return
-    }
-    dragDelta = Math.max(0, event.clientY - dragStartY)
-    drawer.style.transform = `translateY(${dragDelta}px)`
-  })
-  const endDrag = (event: PointerEvent) => {
-    if (!handle.hasPointerCapture(event.pointerId)) {
-      return
-    }
-    handle.releasePointerCapture(event.pointerId)
-    drawer.style.transform = ''
-    if (dragDelta > 72) {
-      setDrawerOpen(false)
-    }
-    dragDelta = 0
-  }
-  handle.addEventListener('pointerup', endDrag)
-  handle.addEventListener('pointercancel', endDrag)
 
   autoBtn.addEventListener('click', () => {
     autoRotate = !autoRotate
@@ -512,9 +635,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   immersiveBtn.addEventListener('click', () => {
     setImmersive(true)
   })
-  immersiveDrawerBtn.addEventListener('click', () => {
-    setImmersive(true)
-  })
   immersiveRestoreBtn.addEventListener('click', () => {
     setImmersive(false)
   })
@@ -522,20 +642,6 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     handlers.onLocale?.(getActiveLocale() === 'en' ? 'zh-CN' : 'en')
   })
   syncLocaleToggle()
-
-  const scrollActiveCard = () => {
-    const active = styleCards.querySelector<HTMLElement>('.style-card.is-active')
-    if (!active) {
-      return
-    }
-    const top = active.offsetTop - styleCards.offsetTop
-    const bottom = top + active.offsetHeight
-    if (top < styleCards.scrollTop) {
-      styleCards.scrollTop = Math.max(0, top - 8)
-    } else if (bottom > styleCards.scrollTop + styleCards.clientHeight) {
-      styleCards.scrollTop = bottom - styleCards.clientHeight + 8
-    }
-  }
 
   const syncStyle = (styleId: string, subPaletteId: string) => {
     currentStyleId = styleId
@@ -554,7 +660,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       const active = card.dataset.style === styleId
       card.classList.toggle('is-active', active)
       card.setAttribute('aria-selected', String(active))
-      if (active && drawerOpen) {
+      if (active && activeSheet === 'appearance') {
         scrollActiveCard()
       }
     }
@@ -579,7 +685,10 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const maxX = window.innerWidth - 56
     node.style.left = `${Math.min(maxX, Math.max(minX, x + jitterX))}px`
     node.style.top = `${Math.max(72, y + jitterY)}px`
-    node.style.setProperty('--drift', `${((floatSerial % 2 === 0 ? 1 : -1) * (12 + Math.random() * 14)).toFixed(1)}px`)
+    node.style.setProperty(
+      '--drift',
+      `${((floatSerial % 2 === 0 ? 1 : -1) * (12 + Math.random() * 14)).toFixed(1)}px`,
+    )
     blessingLayer.append(node)
     const remove = () => node.remove()
     node.addEventListener('animationend', remove, { once: true })
@@ -616,8 +725,8 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       autoTapOn = enabled
       syncAutoTapUi()
     },
-    openDrawer: () => setDrawerOpen(true),
-    closeDrawer: () => setDrawerOpen(false),
+    openDrawer: (sheet = 'appearance') => setActiveSheet(sheet),
+    closeDrawer: () => setActiveSheet(null),
     enterImmersive: () => setImmersive(true),
     exitImmersive: () => setImmersive(false),
     getBlessing: () => blessingText,
@@ -631,7 +740,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     setChromeVisible: (visible) => {
       document.body.classList.toggle('chrome-hidden', !visible)
       if (!visible) {
-        setDrawerOpen(false)
+        setActiveSheet(null)
         setImmersive(false)
       }
     },

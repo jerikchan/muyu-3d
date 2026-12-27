@@ -73,8 +73,8 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     const fitWidth = frameWidth / fill / (2 * Math.tan(hFov / 2))
     const fitHeight = frameHeight / fill / (2 * Math.tan(vFov / 2))
     distance = Math.max(distance, fitWidth, fitHeight)
-    if (drawerOpen && aspect < 1) {
-      distance *= 1.08
+    if (drawerOpen) {
+      distance *= aspect < 1 ? 1.16 : 1.12
     }
     offset.setLength(distance)
 
@@ -84,8 +84,9 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     controls.maxDistance = Math.max(22, distance * 1.45)
     controls.update()
 
-    if (drawerOpen && aspect < 1) {
-      camera.setViewOffset(width, height, 0, height * 0.16, width, height)
+    if (drawerOpen) {
+      const yShift = aspect < 1 ? height * 0.22 : height * 0.16
+      camera.setViewOffset(width, height, 0, yShift, width, height)
     } else {
       camera.clearViewOffset()
     }

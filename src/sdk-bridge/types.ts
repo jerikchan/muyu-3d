@@ -1,4 +1,11 @@
-export type PlatformId = 'web' | 'taptap-play' | 'douyin-xiaozhan'
+export type PlatformId =
+  | 'web'
+  | 'taptap-play'
+  | 'taptap-cn'
+  | 'douyin-xiaozhan'
+  | 'douyin-interest-card'
+  | 'xhs-minitool'
+  | 'bilibili-toy'
 
 export type SceneMode = 'demo' | 'play' | 'feed' | 'detail' | 'standalone'
 
@@ -41,6 +48,8 @@ export interface HeartbeatState {
 export interface PlatformBridge {
   readonly id: PlatformId
   readonly capabilities: ReadonlySet<PlatformCapability>
+  /** True on feed-card containers (e.g. Douyin Interest Card) that only support single tap and forbid drag gestures. */
+  readonly tapOnly?: boolean
 
   init(): Promise<void>
   signalReady(): void
