@@ -23,6 +23,7 @@ export interface StyleUiTheme {
 }
 
 export interface StyleView {
+  seated?: boolean
   fov: number
   position: readonly [number, number, number]
   target: readonly [number, number, number]

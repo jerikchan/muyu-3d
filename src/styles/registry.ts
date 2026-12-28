@@ -17,6 +17,7 @@ import { createOctopathHd2dStyle } from './octopathHd2d'
 import { createOriLuminousStyle } from './oriLuminous'
 import { createPersona5PopStyle } from './persona5Pop'
 import { createPixelStardewStyle } from './pixelStardew'
+import { createTempleDawn } from './templeDawn'
 import { createStudioPbrStyle } from './studioPbr'
 import { createSumiOkamiStyle } from './sumiOkami'
 import type { ArtStyleFactory, ArtStyleInfo } from './types'
@@ -50,6 +51,7 @@ const nightmaresInfo = createLittleNightmaresClayStyle()
 
 const REGISTERED: RegisteredStyle[] = [
   { info: celInfo, create: createCelBotwStyle },
+  { info: createTempleDawn(), create: createTempleDawn },
   { info: sumiInfo, create: createSumiOkamiStyle },
   { info: pixelInfo, create: createPixelStardewStyle },
   { info: studioInfo, create: createStudioPbrStyle },

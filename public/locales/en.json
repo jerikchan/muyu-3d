@@ -16,6 +16,7 @@
   "ui": {
     "title": "Cyber Muyu",
     "hint": "Drag to rotate · Tap to strike",
+    "seatedHint": "Drag to adjust view · Tap the wooden fish",
     "merit": "Merit",
     "meritPop": "Merit +1",
     "switchStyle": "Change style",
@@ -67,6 +68,12 @@
           "harborGlow": "Harbor Glow",
           "winterBlank": "Winter Blank"
         }
+      },
+      "temple-dawn": {
+        "name": "Temple at Dawn",
+        "vibe": "Morning light",
+        "description": "Rosewood resonating in a mountain sanctuary",
+        "palettes": { "rosewood": "Rosewood" }
       },
       "studio-pbr": {
         "name": "Studio PBR",

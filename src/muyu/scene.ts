@@ -148,6 +148,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     mallet.setStyle(styleId)
     mallet.syncToFish()
     host.setMalletRoot(mallet.getRoot())
+    rig.controls.autoRotateSpeed = info.view.seated ? .65 : 1.15
     rig.setView(info.view)
     frameScene()
     onStyleChange?.(host.activeStyleId, host.activeSubPaletteId)
@@ -244,8 +245,8 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   }
 
   const fireImpact = (point: THREE.Vector3) => {
-    sound.play()
-    strike.trigger()
+    sound.play(host.activeStyleId === 'temple-dawn')
+    if (host.activeStyleId !== 'temple-dawn') strike.trigger()
     host.onTap({
       point,
       muyu,
@@ -344,6 +345,12 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     syncViewport()
     const dt = Math.min(0.033, (now - lastTime) / 1000)
     lastTime = now
+    // Reflect the automatic orbit at the seated view limits.
+    if (rig.controls.autoRotate && host.activeStyleId === 'temple-dawn') {
+      const angle = rig.controls.getAzimuthalAngle()
+      if (angle <= rig.controls.minAzimuthAngle + .01) rig.controls.autoRotateSpeed = -.65
+      if (angle >= rig.controls.maxAzimuthAngle - .01) rig.controls.autoRotateSpeed = .65
+    }
     rig.controls.update()
     rig.applyBreathing((now - started) / 1000, demoMotion)
     strike.update(dt)

@@ -45,7 +45,34 @@ export class MuyuSound {
     return 'running'
   }
 
-  play(): void {
+  private hallInput: GainNode | null = null
+
+  // Generate one short stereo room impulse on the first temple strike.
+  // Other themes keep their original dry signal.
+  private hall(context: AudioContext): GainNode {
+    if (this.hallInput) return this.hallInput
+    const input = context.createGain()
+    input.connect(context.destination)
+    const reverb = context.createConvolver()
+    const impulse = context.createBuffer(2, Math.floor(context.sampleRate * 1.4), context.sampleRate)
+    for (let channel = 0; channel < impulse.numberOfChannels; channel++) {
+      const data = impulse.getChannelData(channel)
+      for (let i = Math.floor(.027 * context.sampleRate); i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-5.2 * i / context.sampleRate)
+      }
+    }
+    reverb.buffer = impulse
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 2900
+    const wet = context.createGain()
+    wet.gain.value = .42
+    input.connect(reverb).connect(filter).connect(wet).connect(context.destination)
+    this.hallInput = input
+    return input
+  }
+
+  play(inTemple = false): void {
     if (this.muted) {
       return
     }
@@ -54,6 +81,7 @@ export class MuyuSound {
     if (context.state !== 'running') {
       return
     }
+    const output = inTemple ? this.hall(context) : context.destination
     const now = context.currentTime
 
     const noise = context.createBufferSource()
@@ -68,17 +96,18 @@ export class MuyuSound {
     noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07)
     noise.connect(noiseFilter)
     noiseFilter.connect(noiseGain)
-    noiseGain.connect(context.destination)
+    noiseGain.connect(output)
     noise.start(now)
     noise.stop(now + 0.08)
 
-    this.tone(context, now, 196, 0.22, 0.16, 0.0)
-    this.tone(context, now, 392, 0.1, 0.11, 0.004)
-    this.tone(context, now, 612, 0.05, 0.07, 0.002)
+    this.tone(context, output, now, 196, 0.22, 0.16, 0.0)
+    this.tone(context, output, now, 392, 0.1, 0.11, 0.004)
+    this.tone(context, output, now, 612, 0.05, 0.07, 0.002)
   }
 
   private tone(
     context: AudioContext,
+    output: AudioNode,
     now: number,
     frequency: number,
     peak: number,
@@ -96,7 +125,7 @@ export class MuyuSound {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + decay)
 
     osc.connect(gain)
-    gain.connect(context.destination)
+    gain.connect(output)
     osc.start(now + delay)
     osc.stop(now + delay + decay + 0.02)
   }

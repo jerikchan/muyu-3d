@@ -945,9 +945,10 @@ export function createMalletMaterial(
   look: MalletStyleLook,
 ): THREE.Material {
   const part = (mesh.userData.malletPart as MalletPart | undefined) ?? 'wood'
-  mesh.castShadow = look.styleId === 'studio-pbr' && part !== 'fx'
-  mesh.receiveShadow = look.styleId === 'studio-pbr'
-  if (look.styleId === 'studio-pbr') {
+  const physical = look.styleId === 'studio-pbr' || look.styleId === 'temple-dawn'
+  mesh.castShadow = physical && part !== 'fx'
+  mesh.receiveShadow = physical
+  if (physical) {
     return pbrMaterial(part, look)
   }
   return makeShader(part, look, false)
@@ -958,7 +959,7 @@ export function createMalletOutline(
   look: MalletStyleLook,
 ): THREE.Object3D | null {
   if (
-    look.styleId === 'studio-pbr' ||
+    (look.styleId === 'studio-pbr' || look.styleId === 'temple-dawn') ||
     outlineWidth(look.styleId) <= 0 ||
     mesh.userData.skipOutline === true
   ) {

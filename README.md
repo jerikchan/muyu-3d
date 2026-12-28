@@ -208,3 +208,18 @@ npm run build:douyin
 - iOS 可能在存储压力下清理缓存；首次离线访问前需联网打开并等待缓存安装完毕。
 
 测试缓存构建、离线服务及失败更新回滚：`npm run test:pwa`。
+
+### 空山晨寺 · Temple at Dawn
+
+Open `/?style=temple-dawn&immersive=1` for a seated view. The wooden fish,
+mallet and brocade cushion use realtime geometry. Two generated still backgrounds
+cover portrait and landscape. The limited camera orbit keeps the tabletop in frame.
+The optional files in `public/temple/` are downloaded on theme selection and
+cached independently of the app shell. Change the versioned filenames and cache
+key when replacing them.
+
+Rebuild the cushion from the repository root with Blender 4.3:
+`blender -b --factory-startup -P scripts/temple-cushion.py`.
+Run `npm run build && node scripts/verify-temple.mjs` with Playwright Chromium
+(or set `CHROMIUM_PATH`) to check lazy loading, touch, rotation, style switching
+and offline restart.

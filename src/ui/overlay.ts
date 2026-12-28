@@ -642,6 +642,12 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const presentation = resolveStylePresentation(style, palette.id)
     applyTheme(presentation.theme, presentation.tone)
     document.documentElement.dataset.style = styleId
+    const hint = document.querySelector<HTMLElement>('.hud-hint')
+    if (hint && document.body.dataset.tapOnly !== '1') {
+      hint.textContent = style.view.seated
+        ? t('ui.seatedHint', '拖动微调视角 · 轻点木鱼')
+        : t('ui.hint', '拖动 360° 旋转 · 轻点敲击')
+    }
     pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`
     renderSwatch(pillSwatch, style.paletteStrip ?? palette.colors ?? [palette.swatch])
     for (const card of styleCards.querySelectorAll<HTMLButtonElement>('.style-card')) {
@@ -655,6 +661,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   syncStyle(DEFAULT_STYLE_ID, getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette)
 
   const spawnBlessing = (x: number, y: number) => {
+    if (currentStyleId === 'temple-dawn' && immersive) return
     while (blessingLayer.childElementCount >= MAX_FLOATS) {
       blessingLayer.firstElementChild?.remove()
     }

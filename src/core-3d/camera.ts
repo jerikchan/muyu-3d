@@ -55,6 +55,34 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     camera.fov = activeView.fov
     camera.aspect = aspect
 
+    if (activeView.seated) {
+      const wide = aspect > 1.18
+      const frame = Math.max(3.45 / aspect, wide ? 4.85 : 5.75)
+      const distance = frame / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+      controls.target.set(...activeView.target)
+      camera.position
+        .set(...activeView.position)
+        .sub(controls.target)
+        .setLength(distance)
+        .add(controls.target)
+      controls.minDistance = distance * 0.91
+      controls.maxDistance = distance * 1.08
+      controls.minPolarAngle = 1.08
+      controls.maxPolarAngle = 1.32
+      controls.minAzimuthAngle = -0.18
+      controls.maxAzimuthAngle = 0.5
+      controls.update()
+      const side = drawerOpen && aspect > 1 && height <= 700
+      const dx = side ? -Math.min(440, width * 0.48) * 0.5 : wide ? -width * 0.16 : 0
+      const dy = drawerOpen && !side ? height * 0.115 : -height * (wide ? 0.085 : 0.105)
+      camera.setViewOffset(width, height, dx, dy, width, height)
+      camera.updateProjectionMatrix()
+      return
+    }
+    controls.minPolarAngle = 0.04
+    controls.maxPolarAngle = Math.PI - 0.04
+    controls.minAzimuthAngle = -Infinity
+    controls.maxAzimuthAngle = Infinity
     const target = contentBounds
       ? contentBounds.getCenter(new THREE.Vector3())
       : new THREE.Vector3(...activeView.target)
@@ -66,7 +94,9 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     const frameWidth = Math.max(size.x, 2.2) * 1.12
     const frameHeight = Math.max(size.y, 2.0) * 1.2
 
-    const offset = new THREE.Vector3(...activeView.position).sub(new THREE.Vector3(...activeView.target))
+    const offset = new THREE.Vector3(...activeView.position).sub(
+      new THREE.Vector3(...activeView.target),
+    )
     let distance = offset.length()
     const vFov = THREE.MathUtils.degToRad(camera.fov)
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
