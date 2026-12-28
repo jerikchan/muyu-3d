@@ -39,6 +39,7 @@ export interface StyleFrameState {
 }
 
 export interface TapContext {
+  strength?: number
   point: THREE.Vector3
   muyu: THREE.Object3D
   scene: THREE.Scene

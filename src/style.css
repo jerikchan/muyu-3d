@@ -1199,3 +1199,16 @@ body.is-immersive .immersive-restore:active {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Keep the seated gesture hint readable across the sunlit part of the desk. */
+@media (orientation: landscape) and (max-height: 700px) {
+  :root[data-style="temple-dawn"] body:not(.drawer-open) .hud-hint {
+    padding: 5px 9px;
+    border-radius: 9px;
+    color: var(--ink);
+    background: rgba(28, 14, 8, 0.72);
+    text-shadow: none;
+    line-height: 1.55;
+    opacity: 1;
+  }
+}

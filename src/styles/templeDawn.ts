@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { getMaterialPreset } from '../core-3d/materials'
+import { createTempleTable } from './templeTable'
 import type { ArtStyleDefinition } from './types'
 
 // Versioned, optional scenery. Keep it out of the PWA's atomic shell install.
@@ -69,6 +70,7 @@ function contact() {
 }
 
 export function createTempleDawn(): ArtStyleDefinition {
+  let strength = 1
   return {
     id: 'temple-dawn',
     name: '空山晨寺',
@@ -158,6 +160,9 @@ export function createTempleDawn(): ArtStyleDefinition {
       rim.position.set(-1, 1, -2)
       group.add(key, key.target, rim, new THREE.HemisphereLight(0xfff0df, 0xcf8861, 1.25))
       const shade = contact()
+      const table = createTempleTable(shade)
+      group.add(table.root)
+      let cushion: THREE.Group | undefined
       const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(3.35, 3.1),
         new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }),
@@ -179,10 +184,14 @@ export function createTempleDawn(): ArtStyleDefinition {
       const plates = new Map<boolean, string>()
       const failed = new Set<boolean>()
       let lastBackground = ''
+      let lastAspect = 0
+      let lastShift = Infinity
       const setBackdrop = (wide: boolean) => {
         const url = plates.get(wide) ?? plates.get(!wide)
         if (!url || url === lastBackground) return
         lastBackground = url
+        lastAspect = 0
+        lastShift = Infinity
         canvas.style.background = 'url(' + url + ') center 10% / cover no-repeat'
       }
       canvas.style.background = 'linear-gradient(165deg,#725137,#24130a)'
@@ -192,7 +201,9 @@ export function createTempleDawn(): ArtStyleDefinition {
           .then((r) => r.blob())
           .then((blob) => {
             if (abort.signal.aborted) return
-            plates.set(wide, URL.createObjectURL(blob))
+            const url = URL.createObjectURL(blob)
+            plates.set(wide, url)
+            if (!wide) table.loadGrain(url)
             const currentWide = canvas.clientWidth > canvas.clientHeight * 1.18
             if (wide === currentWide || failed.has(currentWide)) setBackdrop(currentWide)
           })
@@ -216,6 +227,7 @@ export function createTempleDawn(): ArtStyleDefinition {
             obj.receiveShadow = true
           })
           if (!abort.signal.aborted) {
+            cushion = pad
             group.add(pad)
             ao.visible = true
           }
@@ -244,6 +256,18 @@ export function createTempleDawn(): ArtStyleDefinition {
       return {
         update(_, time, state) {
           const t = reduced ? 0 : time
+          table.update(t, state.width / state.height)
+          if (cushion) {
+            const age = state.tapAge
+            const sink =
+              reduced || age < 0 || age > 0.45
+                ? 0
+                : strength * 0.039 * Math.exp(-age * 14) * Math.sin(age * 38)
+            cushion.scale.y = 1 - sink / 0.33
+            // The bottom ring stays planted on the desk as the fabric compresses.
+            cushion.position.y = -0.9 * (1 - cushion.scale.y)
+            ao.position.y = -0.56 - sink
+          }
           for (let i = 0; i < pos.count; i++) {
             const y = ((seed[i * 3 + 1] + t * 0.018) % 1) * 4 - 1
             pos.setXYZ(
@@ -257,12 +281,24 @@ export function createTempleDawn(): ArtStyleDefinition {
           const wide = state.width > state.height * 1.18
           if (plates.has(wide)) setBackdrop(wide)
           const x = wide ? 42 : 54
-          const shift = reduced ? 0 : Math.round(camera.position.x * 6) / 10
-          if (lastBackground) canvas.style.backgroundPositionX = x - shift + '%'
+          const yaw = Math.atan2(camera.position.x, camera.position.z) - Math.atan2(0.76, 4.2)
+          const shift = reduced ? 0 : Math.round(yaw * 185) / 10
+          const aspect = state.width / state.height
+          if (lastBackground && lastAspect !== aspect) {
+            lastAspect = aspect
+            const ratio = wide ? 2.3 : 1
+            const scale = 1.085 * Math.max(aspect, ratio)
+            canvas.style.backgroundSize = ((100 * scale) / aspect).toFixed(2) + '% auto'
+          }
+          if (lastBackground && lastShift !== x - shift) {
+            lastShift = x - shift
+            canvas.style.backgroundPositionX = lastShift + '%'
+          }
         },
         resize() {},
         dispose() {
           abort.abort()
+          table.dispose()
           for (const plate of plates.values()) URL.revokeObjectURL(plate)
           canvas.style.background = ''
           scene.remove(group)
@@ -284,7 +320,9 @@ export function createTempleDawn(): ArtStyleDefinition {
         },
       }
     },
-    onTap() {},
+    onTap(ctx) {
+      strength = ctx.strength ?? 1
+    },
     update() {},
     dispose() {},
   }

@@ -645,7 +645,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const hint = document.querySelector<HTMLElement>('.hud-hint')
     if (hint && document.body.dataset.tapOnly !== '1') {
       hint.textContent = style.view.seated
-        ? t('ui.seatedHint', '拖动微调视角 · 轻点木鱼')
+        ? t('ui.seatedHint', '拖动环顾 · 轻点敲击 · 长按蓄力')
         : t('ui.hint', '拖动 360° 旋转 · 轻点敲击')
     }
     pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`

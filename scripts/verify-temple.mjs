@@ -30,6 +30,12 @@ try {
   await page.addInitScript(() => {
     const orig = AudioContext.prototype.createConvolver
     window.hallCount = 0
+    window.peaks = []
+    const ramp = AudioParam.prototype.exponentialRampToValueAtTime
+    AudioParam.prototype.exponentialRampToValueAtTime = function (value, instant) {
+      if (value > 0.5 && value < 1) window.peaks.push(value)
+      return ramp.call(this, value, instant)
+    }
     AudioContext.prototype.createConvolver = function () {
       window.hallCount++
       return orig.call(this)
@@ -59,6 +65,39 @@ try {
   }
   await tap(195, 515)
   await page.waitForFunction(() => window.hallCount === 1)
+  const merit = () => page.evaluate(() => window.__muyuApp.getMerit())
+  const count = await merit()
+  const restX = await page.locator('#stage').evaluate((el) => el.style.backgroundPositionX)
+  await page.mouse.move(195, 515)
+  await page.mouse.down()
+  await page.mouse.move(340, 450, { steps: 3 })
+  await page.waitForFunction(
+    (x) => document.querySelector('#stage').style.backgroundPositionX !== x,
+    restX,
+  )
+  await page.mouse.move(195, 515)
+  await page.mouse.up()
+  await page.waitForFunction(
+    (x) => document.querySelector('#stage').style.backgroundPositionX === x,
+    restX,
+  )
+  assert.equal(await merit(), count, 'round-trip drag must never count as a tap')
+  await page.mouse.down()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.mouse.up()
+  assert.equal(await merit(), count, 'aborted gesture must not count')
+  await page.mouse.down()
+  await page.waitForTimeout(870)
+  assert.equal(await merit(), count, 'charge waits for release')
+  await page.mouse.up()
+  await page.waitForFunction(() => window.peaks.length >= 2)
+  const peaks = await page.evaluate(() => window.peaks)
+  assert.ok(peaks[1] > peaks[0] * 1.35, 'a full hold should be stronger than a tap')
+  assert.equal(await merit(), count + 1)
+  for (let i = 0; i < 3; i++) await page.touchscreen.tap(195, 515)
+  await page.waitForFunction(() => window.peaks.length === 5)
+  assert.equal(await merit(), count + 4)
+  console.log('Drag, return, cancellation, long press and rapid hits passed.')
   const photo = () => page.locator('#stage').evaluate((el) => el.style.backgroundImage)
   const portrait = await photo()
   await page.setViewportSize({ width: 844, height: 390 })
@@ -81,6 +120,7 @@ try {
     await page.screenshot({ path: process.env.SCREEN_DIR + '/portrait.jpg' })
   await page.evaluate(() => window.__muyuApp.setStyle('cel-botw'))
   assert.equal(await photo(), '')
+  await tap(195, 422)
   await page.evaluate(() => window.__muyuApp.setStyle('temple-dawn'))
   await loaded()
   console.log('Both orientations, taps, reverb reuse, and style switching passed.')

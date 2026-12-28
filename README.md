@@ -212,8 +212,11 @@ npm run build:douyin
 ### 空山晨寺 · Temple at Dawn
 
 Open `/?style=temple-dawn&immersive=1` for a seated view. The wooden fish,
-mallet and brocade cushion use realtime geometry. Two generated still backgrounds
-cover portrait and landscape. The limited camera orbit keeps the tabletop in frame.
+mallet, cushion, bronze incense holder and walnut tabletop use realtime geometry.
+The tabletop reuses a region of the portrait texture. The two distant hall plates
+remain still images. Drag for limited parallax and release to recenter. Hold the
+fish for up to 770 ms for a stronger hit. The rigid body and soft cushion settle
+together. Other styles keep free orbit.
 The optional files in `public/temple/` are downloaded on theme selection and
 cached independently of the app shell. Change the versioned filenames and cache
 key when replacing them.

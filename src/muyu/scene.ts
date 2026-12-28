@@ -119,7 +119,23 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   let demoMotion = false
   let lastTime = performance.now()
   const started = performance.now()
-  const strikePoint = new THREE.Vector3()
+  let downX = 0,
+    downY = 0
+  let downId: number | null = null
+  let dragged = false
+  let holdStart: number | null = null
+  let heldPoint: THREE.Vector3 | null = null
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const chargeAt = (now: number) =>
+    holdStart === null ? 0 : THREE.MathUtils.clamp((now - holdStart - 150) / 620, 0, 1)
+  const clearPointer = () => {
+    downId = null
+    holdStart = null
+    heldPoint = null
+    dragged = false
+    rig.setParallax(0, 0)
+    mallet.setCharge(0)
+  }
   let firstFrameRendered = false
   let frameHandle: number | null = null
   let contextLost = false
@@ -137,6 +153,9 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
 
   const applyPresentation = (styleId: string, subPaletteId?: string) => {
     const info = getArtStyleInfo(styleId)
+    clearPointer()
+    mallet.finishImpact()
+    strike.reset()
     host.apply(styleId, subPaletteId)
     const quat = info.view.modelQuaternion
     if (quat) {
@@ -148,7 +167,6 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     mallet.setStyle(styleId)
     mallet.syncToFish()
     host.setMalletRoot(mallet.getRoot())
-    rig.controls.autoRotateSpeed = info.view.seated ? .65 : 1.15
     rig.setView(info.view)
     frameScene()
     onStyleChange?.(host.activeStyleId, host.activeSubPaletteId)
@@ -179,6 +197,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     if (width <= 0 || height <= 0) return false
     if (width === viewportWidth && height === viewportHeight && dpr === viewportDpr) return false
+    clearPointer()
     studio.resize(width, height, dpr)
     rig.resize(width, height)
     host.resize()
@@ -244,16 +263,14 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     }
   }
 
-  const fireImpact = (point: THREE.Vector3) => {
-    sound.play(host.activeStyleId === 'temple-dawn')
-    if (host.activeStyleId !== 'temple-dawn') strike.trigger()
-    host.onTap({
-      point,
-      muyu,
-      scene,
-      camera: rig.camera,
-      renderer: studio.renderer,
-    })
+  const fireImpact = (point: THREE.Vector3, strength: number) => {
+    const seated = host.activeStyleId === 'temple-dawn'
+    const edge = seated ? Math.min(1, Math.abs(point.x)) : 0
+    if (seated) onImpact?.(projectFeedback())
+    sound.play(seated, seated ? strength : 1, edge)
+    if (!seated) strike.trigger()
+    else if (!reducedMotion.matches) strike.trigger(strength)
+    host.onTap({ point, muyu, scene, camera: rig.camera, renderer: studio.renderer, strength })
   }
 
   const defaultStrikePoint = (): THREE.Vector3 => {
@@ -262,8 +279,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     return new THREE.Vector3(center.x, box.max.y - 0.02, center.z + 0.06)
   }
 
-  const strikeAt = (point: THREE.Vector3, human: boolean) => {
-    strikePoint.copy(point)
+  const strikeAt = (point: THREE.Vector3, human: boolean, strength = 1) => {
     merit += 1
     best = Math.max(best, merit)
     if (persistMerit) {
@@ -273,15 +289,16 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       onHumanStrike?.()
     }
     onMerit(merit)
-    onImpact?.(projectFeedback())
+    if (host.activeStyleId !== 'temple-dawn') onImpact?.(projectFeedback())
     if (mallet.isVisible()) {
-      mallet.trigger(() => fireImpact(strikePoint))
+      mallet.trigger(() => fireImpact(point, strength), strength)
     } else {
-      fireImpact(strikePoint)
+      fireImpact(point, strength)
     }
   }
 
   const autoTap = new AutoTapLoop(() => {
+    if (holdStart !== null) return
     if (merit < AUTOTAP_UNLOCK_MERIT) {
       autoTap.setEnabled(false)
       onAutoTapChange?.(false)
@@ -294,42 +311,60 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     autoTap.setSpeed(options.initialAutoTapSpeed)
   }
 
-  let downX = 0
-  let downY = 0
-  let downId: number | null = null
+  const tapOnly = bridge.tapOnly === true
+  const tapMoveLimit = tapOnly ? 16 : TAP_MOVE_PX
+  if (tapOnly) rig.setOrbitEnabled(false)
 
   const onPointerDown = (event: PointerEvent) => {
+    if (!interactive || !running || event.button !== 0) return
+    if (!event.isPrimary) {
+      clearPointer()
+      return
+    }
     sound.unlock()
     downX = event.clientX
     downY = event.clientY
     downId = event.pointerId
+    dragged = false
+    if (host.activeStyleId === 'temple-dawn' && !tapOnly) {
+      canvas.setPointerCapture(event.pointerId)
+      heldPoint = hitTarget(downX, downY)
+      if (heldPoint) holdStart = performance.now()
+    }
   }
 
-  const tapOnly = bridge.tapOnly === true
-  const tapMoveLimit = tapOnly ? 16 : TAP_MOVE_PX
-  if (tapOnly) {
-    rig.setOrbitEnabled(false)
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerId !== downId || host.activeStyleId !== 'temple-dawn' || tapOnly) return
+    const dx = event.clientX - downX,
+      dy = event.clientY - downY
+    if (!dragged && Math.hypot(dx, dy) <= tapMoveLimit) return
+    dragged = true
+    holdStart = null
+    mallet.setCharge(0)
+    const reach = Math.max(80, Math.min(canvas.clientWidth, canvas.clientHeight) * 0.36)
+    rig.setParallax(dx / reach, dy / reach)
+  }
+
+  const onPointerCancel = (event: PointerEvent) => {
+    if (event.pointerId === downId) clearPointer()
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    if (downId !== event.pointerId) {
-      return
-    }
-    const dx = event.clientX - downX
-    const dy = event.clientY - downY
-    downId = null
-    if (!interactive) {
-      return
-    }
-    if (dx * dx + dy * dy > tapMoveLimit * tapMoveLimit) {
-      return
-    }
-    const hit = hitTarget(event.clientX, event.clientY) ?? (tapOnly ? defaultStrikePoint() : null)
-    if (hit) {
-      strikeAt(hit, true)
-    }
+    if (event.pointerId !== downId) return
+    const moved = dragged || Math.hypot(event.clientX - downX, event.clientY - downY) > tapMoveLimit
+    const charge = chargeAt(performance.now())
+    const contact = heldPoint
+    clearPointer()
+    if (!interactive || moved || !running) return
+    const hit =
+      contact ?? hitTarget(event.clientX, event.clientY) ?? (tapOnly ? defaultStrikePoint() : null)
+    if (hit) strikeAt(hit, true, 1 + charge * 0.42)
   }
 
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointercancel', onPointerCancel)
+  canvas.addEventListener('lostpointercapture', onPointerCancel)
+  window.addEventListener('blur', clearPointer)
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointerup', onPointerUp)
   window.addEventListener('resize', resize)
@@ -343,18 +378,17 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       return
     }
     syncViewport()
-    const dt = Math.min(0.033, (now - lastTime) / 1000)
+    const frameSeconds = (now - lastTime) / 1000
+    const dt = Math.min(0.033, frameSeconds)
     lastTime = now
-    // Reflect the automatic orbit at the seated view limits.
-    if (rig.controls.autoRotate && host.activeStyleId === 'temple-dawn') {
-      const angle = rig.controls.getAzimuthalAngle()
-      if (angle <= rig.controls.minAzimuthAngle + .01) rig.controls.autoRotateSpeed = -.65
-      if (angle >= rig.controls.maxAzimuthAngle - .01) rig.controls.autoRotateSpeed = .65
-    }
-    rig.controls.update()
+    rig.update(Math.min(0.1, frameSeconds))
+    if (holdStart !== null) mallet.setCharge(chargeAt(now))
     rig.applyBreathing((now - started) / 1000, demoMotion)
-    strike.update(dt)
+    // Keep the original animation order on styles that squash the fish.
+    const seated = host.activeStyleId === 'temple-dawn'
+    if (!seated) strike.update(dt)
     mallet.update(dt, (now - started) / 1000)
+    if (seated) strike.update(dt)
     host.update(dt, (now - started) / 1000)
     host.render()
     if (!firstFrameRendered) {
@@ -380,6 +414,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
 
   const onContextLost = (event: Event) => {
     event.preventDefault()
+    clearPointer()
     contextLost = true
     stopFrame()
     sound.pause()
@@ -417,6 +452,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   canvas.addEventListener('webglcontextrestored', onContextRestored)
 
   bridge.lifecycle.onPause(() => {
+    clearPointer()
     running = false
     stopFrame()
     sound.pause()
@@ -474,6 +510,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       running = !paused
       autoTap.setPaused(paused || contextLost)
       if (paused) {
+        clearPointer()
         stopFrame()
         sound.pause()
       } else {
@@ -481,6 +518,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       }
     },
     setInteractive: (enabled) => {
+      if (!enabled) clearPointer()
       interactive = enabled
       rig.setOrbitEnabled(enabled && !tapOnly)
     },
@@ -571,6 +609,10 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       if (restoreTimer !== null) {
         window.clearTimeout(restoreTimer)
       }
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointercancel', onPointerCancel)
+      canvas.removeEventListener('lostpointercapture', onPointerCancel)
+      window.removeEventListener('blur', clearPointer)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('webglcontextlost', onContextLost)

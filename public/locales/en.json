@@ -16,7 +16,7 @@
   "ui": {
     "title": "Cyber Muyu",
     "hint": "Drag to rotate · Tap to strike",
-    "seatedHint": "Drag to adjust view · Tap the wooden fish",
+    "seatedHint": "Drag to look · Tap or hold to strike",
     "merit": "Merit",
     "meritPop": "Merit +1",
     "switchStyle": "Change style",
