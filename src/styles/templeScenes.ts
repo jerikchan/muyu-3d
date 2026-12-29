@@ -1,0 +1,47 @@
+export const temples = {
+  'temple-dawn': {
+    name: '空山晨寺',
+    description: '晨光入殿，檀木轻鸣',
+    vibeTag: '山寺晨光',
+    paletteStrip: ['#221613', '#834423', '#b96437', '#ffdc93'],
+    plate: 'dawn-v1.webp',
+    focus: 0.52,
+    cloth: '#85251b',
+    thread: '#cb8244',
+    key: 0xffe6c3,
+    rim: 0xffcc99,
+    sky: 0xfff0df,
+    bounce: 0xcf8861,
+  },
+  'temple-rain': {
+    name: '雨落禅院',
+    description: '檐下听雨，灯影映青石',
+    vibeTag: '清雨入夜',
+    paletteStrip: ['#0c202b', '#244759', '#668990', '#ffbb62'],
+    plate: 'rain-v1.webp',
+    focus: 0.451,
+    cloth: '#143947',
+    thread: '#a79160',
+    key: 0xb7e1ff,
+    rim: 0xffbc69,
+    sky: 0xadcde7,
+    bounce: 0x7f6146,
+  },
+  'temple-lanna': {
+    name: '泰北金寺',
+    description: '兰纳金殿，暮色烛光',
+    vibeTag: '黄金暮色',
+    paletteStrip: ['#351311', '#882115', '#d78c25', '#ffda81'],
+    plate: 'lanna-v1.webp',
+    focus: 0.38,
+    cloth: '#5c132a',
+    thread: '#e3a83e',
+    key: 0xffcb82,
+    rim: 0xffc056,
+    sky: 0xffdfb2,
+    bounce: 0xd67235,
+  },
+}
+export type TempleId = keyof typeof temples
+export const isTemple = (id: string): id is TempleId =>
+  Object.prototype.hasOwnProperty.call(temples, id)

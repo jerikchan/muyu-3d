@@ -102,6 +102,7 @@ async function boot(): Promise<void> {
   const overlay = bindOverlay({
     onAutoRotate: (enabled) => app?.setAutoRotate(enabled),
     onReset: () => app?.resetView(),
+    onShot: () => app?.changeShot(1),
     onStyle: (id) => {
       app?.setStyle(id)
       void persistHuman()
@@ -324,6 +325,8 @@ async function boot(): Promise<void> {
   overlay.syncAutoTap(app.isAutoTapEnabled())
   if (bridge.id !== 'web') overlay.hideLoader()
 
+  const shot = params.get('shot')
+  if (shot === 'side' || shot === 'top') app.changeShot(shot === 'side' ? 1 : 2)
   const holdParam = params.get('holdStrike')
   if (holdParam) {
     app.holdStrike(Number(holdParam))

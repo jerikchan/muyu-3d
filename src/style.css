@@ -1202,7 +1202,7 @@ body.is-immersive .immersive-restore:active {
 
 /* Keep the seated gesture hint readable across the sunlit part of the desk. */
 @media (orientation: landscape) and (max-height: 700px) {
-  :root[data-style="temple-dawn"] body:not(.drawer-open) .hud-hint {
+  :root[data-style^="temple-"] body:not(.drawer-open) .hud-hint {
     padding: 5px 9px;
     border-radius: 9px;
     color: var(--ink);
@@ -1211,4 +1211,17 @@ body.is-immersive .immersive-restore:active {
     line-height: 1.55;
     opacity: 1;
   }
+}
+
+:root:not([data-style^="temple-"]) :is(.shot-control,.shot-divider),
+body:not(.is-immersive) .immersive-restore.shot-control,
+body.is-immersive .zen-dock .shot-control {
+  display:none;
+}
+.immersive-restore.shot-control {
+  left: calc(16px + var(--safe-left));
+  right:auto;
+}
+@media(max-width:370px) {
+  :root[data-style^="temple-"] .dock-btn { padding-inline:8px; }
 }

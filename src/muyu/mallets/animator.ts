@@ -1,3 +1,4 @@
+import { isTemple } from '../../styles/templeScenes'
 import * as THREE from 'three'
 import { disposeObject } from './geometry'
 import { tickMalletMaterials, trailColors } from './materials'
@@ -177,7 +178,7 @@ export class MalletRig {
       return
     }
 
-    const seated = this.styleId === 'temple-dawn'
+    const seated = isTemple(this.styleId)
     if (this.phase === 'down') {
       this.phaseTime += dt
       const t = Math.min(1, this.phaseTime / (seated ? 0.082 : this.built.feel.downDuration))
@@ -256,7 +257,7 @@ export class MalletRig {
       0.16,
       this.fishTop +
         this.built.headRadius +
-        (this.styleId === 'temple-dawn' ? 0.265 : 0.06) +
+        (isTemple(this.styleId) ? 0.265 : 0.06) +
         this.built.feel.restLift,
       0.16,
     )

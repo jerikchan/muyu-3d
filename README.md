@@ -209,14 +209,21 @@ npm run build:douyin
 
 测试缓存构建、离线服务及失败更新回滚：`npm run test:pwa`。
 
-### 空山晨寺 · Temple at Dawn
+### 写实寺院 · Temple scenes
 
-Open `/?style=temple-dawn&immersive=1` for a seated view. The wooden fish,
-mallet, cushion, bronze incense holder and walnut tabletop use realtime geometry.
-The tabletop reuses a region of the portrait texture. The two distant hall plates
-remain still images. Drag for limited parallax and release to recenter. Hold the
-fish for up to 770 ms for a stronger hit. The rigid body and soft cushion settle
-together. Other styles keep free orbit.
+Open a seated view with one of these links.
+
+- 空山晨寺 (Temple at Dawn) `/?style=temple-dawn&immersive=1`
+- 雨落禅院 (Courtyard Rain) `/?style=temple-rain&immersive=1`
+- 泰北金寺 (Lanna Gold) `/?style=temple-lanna&immersive=1`
+
+Swipe horizontally or tap the camera button to switch between front, side and
+overhead views. Append `&shot=side` or `&shot=top` to open a specific angle.
+Hold the fish for up to 770 ms for a stronger hit. Other styles keep free orbit.
+
+The wooden fish, mallet, cushion, incense holder or oil lamp and tabletop use
+realtime geometry. The tabletop samples the wood from the scene image. The
+distant architecture is a static backdrop with animated rain or dust.
 The optional files in `public/temple/` are downloaded on theme selection and
 cached independently of the app shell. Change the versioned filenames and cache
 key when replacing them.

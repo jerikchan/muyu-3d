@@ -9,7 +9,7 @@
     <title>赛博木鱼 · Cyber Muyu — 3D 在线敲木鱼与禅意减压小游戏</title>
     <meta
       name="description"
-      content="免费在线玩「赛博木鱼」Cyber Muyu：拖动 360° 旋转 3D 木鱼，轻点敲击积攒功德。22 套艺术风格与 4 款木棒可选，支持自定义祈福文案；功德超过 99 解锁连敲挂机，还可进入沉浸禅修。手机浏览器即开即玩，无需下载。"
+      content="免费在线玩「赛博木鱼」Cyber Muyu：拖动 360° 旋转 3D 木鱼，轻点敲击积攒功德。24 套艺术风格与 4 款木棒可选，支持自定义祈福文案；功德超过 99 解锁连敲挂机，还可进入沉浸禅修。手机浏览器即开即玩，无需下载。"
     />
     <meta
       name="keywords"
@@ -26,7 +26,7 @@
     <meta property="og:title" content="赛博木鱼 · Cyber Muyu — 3D 在线敲木鱼与禅意减压小游戏" />
     <meta
       property="og:description"
-      content="免费在线 3D 木鱼小游戏：360° 旋转、轻点敲击、功德 +1。22 套艺术风格，自定义祈福，沉浸禅修，打开即玩。"
+      content="免费在线 3D 木鱼小游戏：360° 旋转、轻点敲击、功德 +1。24 套艺术风格，自定义祈福，沉浸禅修，打开即玩。"
     />
     <meta property="og:url" content="https://muyu-3d.pages.dev/" />
     <meta property="og:image" content="https://muyu-3d.pages.dev/og-image.png" />
@@ -39,7 +39,7 @@
     <meta name="twitter:title" content="赛博木鱼 · Cyber Muyu — 3D 在线敲木鱼与禅意减压小游戏" />
     <meta
       name="twitter:description"
-      content="免费在线 3D 木鱼小游戏：360° 旋转、轻点敲击、功德 +1。22 套艺术风格，自定义祈福，沉浸禅修。"
+      content="免费在线 3D 木鱼小游戏：360° 旋转、轻点敲击、功德 +1。24 套艺术风格，自定义祈福，沉浸禅修。"
     />
     <meta name="twitter:image" content="https://muyu-3d.pages.dev/og-image.png" />
     <meta name="twitter:image:alt" content="赛博木鱼 Cyber Muyu 标志与 3D 禅意木鱼" />
@@ -60,7 +60,7 @@
             "name": "赛博木鱼",
             "alternateName": ["Cyber Muyu", "3D 木鱼", "3D Wooden Fish", "Online Mokugyo"],
             "url": "https://muyu-3d.pages.dev/",
-            "description": "赛博木鱼（Cyber Muyu）是一款免费的在线 3D 木鱼小游戏。玩家可拖动 360° 旋转木鱼、轻点敲击积攒功德，并切换 22 套艺术风格与 4 款 3D 木棒。支持自定义祈福文案；功德超过 99 后解锁连敲挂机，也可进入沉浸模式。网页与手机浏览器均可免费游玩。",
+            "description": "赛博木鱼（Cyber Muyu）是一款免费的在线 3D 木鱼小游戏。玩家可拖动 360° 旋转木鱼、轻点敲击积攒功德，并切换 24 套艺术风格与 4 款 3D 木棒。支持自定义祈福文案；功德超过 99 后解锁连敲挂机，也可进入沉浸模式。网页与手机浏览器均可免费游玩。",
             "image": "https://muyu-3d.pages.dev/og-image.png",
             "applicationCategory": "GameApplication",
             "operatingSystem": "Any (WebGL browser)",
@@ -75,7 +75,7 @@
             "gamePlatform": ["Web browser", "Mobile browser"],
             "playMode": "SinglePlayer",
             "featureList": [
-              "22 套艺术风格",
+              "24 套艺术风格",
               "4 款可选 3D 木棒",
               "自定义祈福文案",
               "功德超过 99 解锁连敲挂机",
@@ -149,6 +149,11 @@
 
           <span class="dock-divider" aria-hidden="true"></span>
 
+          <button class="dock-btn dock-immersive shot-control" type="button" aria-label="切换机位"><svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg></button>
+          <span class="dock-divider shot-divider" aria-hidden="true"></span>
           <button
             type="button"
             class="dock-btn dock-immersive"
@@ -173,6 +178,10 @@
         </div>
       </nav>
 
+      <button type="button" class="immersive-restore shot-control" aria-label="切换机位"><svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg></button>
       <button
         type="button"
         class="immersive-restore"

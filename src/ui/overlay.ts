@@ -1,3 +1,4 @@
+import { isTemple } from '../styles/templeScenes'
 import { getActiveLocale, t } from '../i18n'
 import type { LocaleId } from '../sdk-bridge'
 import { DEFAULT_MALLET_ID, listMallets, type MalletId } from '../muyu/mallets'
@@ -26,6 +27,7 @@ export type SheetId = 'appearance' | 'blessing'
 export interface OverlayHandlers {
   onAutoRotate: (enabled: boolean) => void
   onReset: () => void
+  onShot: () => void
   onStyle: (id: string) => void
   onSubPalette: (id: string) => void
   onMallet: (id: MalletId) => void
@@ -154,8 +156,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     return t(`ui.mallets.${id}.description`, info?.description ?? '')
   }
   const blessingLabel = (preset: string) => t(`ui.blessings.${preset}`, preset)
-  const isBlessingPreset = (text: string) =>
-    (BLESSING_PRESETS as readonly string[]).includes(text)
+  const isBlessingPreset = (text: string) => (BLESSING_PRESETS as readonly string[]).includes(text)
   const displayBlessing = (text: string) => (isBlessingPreset(text) ? blessingLabel(text) : text)
   const canonicalBlessing = (raw: string) => {
     const trimmed = raw.trim()
@@ -230,7 +231,9 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     root.style.setProperty('--chip-active-fg', theme.chipActiveFg)
     root.style.setProperty('--page', theme.pageBackground)
     root.style.setProperty('--merit-pop', theme.meritPop)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.pageBackground)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme.pageBackground)
   }
 
   const setActiveSheet = (next: SheetId | null) => {
@@ -574,7 +577,10 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
       name.textContent = styleName(style.id)
       const tag = document.createElement('span')
       tag.className = 'style-card-tag'
-      tag.textContent = t(`ui.styles.${style.id}.vibe`, style.vibeTag ?? style.description.slice(0, 6))
+      tag.textContent = t(
+        `ui.styles.${style.id}.vibe`,
+        style.vibeTag ?? style.description.slice(0, 6),
+      )
       card.append(strip, name, tag)
       card.title = t(`ui.styles.${style.id}.description`, style.description)
       card.addEventListener('click', () => {
@@ -610,7 +616,13 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     }
   })
 
+  const cameraButtons = document.querySelectorAll<HTMLButtonElement>('.shot-control')
+  cameraButtons.forEach((button) => button.addEventListener('click', handlers.onShot))
   autoBtn.addEventListener('click', () => {
+    if (isTemple(currentStyleId)) {
+      handlers.onShot()
+      return
+    }
     autoRotate = !autoRotate
     autoBtn.setAttribute('aria-pressed', String(autoRotate))
     handlers.onAutoRotate(autoRotate)
@@ -642,10 +654,20 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     const presentation = resolveStylePresentation(style, palette.id)
     applyTheme(presentation.theme, presentation.tone)
     document.documentElement.dataset.style = styleId
+    const shotLabel = getActiveLocale() === 'en' ? 'Switch camera' : '切换机位'
+    cameraButtons.forEach((button) => {
+      button.title = shotLabel
+      button.setAttribute('aria-label', shotLabel)
+    })
+    const autoLabel = style.view.seated ? shotLabel : t('ui.autoRotate', '自动旋转')
+    autoBtn.querySelector('#label-autorotate')!.textContent = autoLabel
+    autoBtn.setAttribute('aria-label', autoLabel)
+    if (style.view.seated) autoBtn.removeAttribute('aria-pressed')
+    else autoBtn.setAttribute('aria-pressed', String(autoRotate))
     const hint = document.querySelector<HTMLElement>('.hud-hint')
     if (hint && document.body.dataset.tapOnly !== '1') {
       hint.textContent = style.view.seated
-        ? t('ui.seatedHint', '拖动环顾 · 轻点敲击 · 长按蓄力')
+        ? t('ui.seatedHint', '横滑换机位 · 长按蓄力')
         : t('ui.hint', '拖动 360° 旋转 · 轻点敲击')
     }
     pillLabel.textContent = `${styleName(style.id)} · ${paletteName(style.id, palette.id)}`
@@ -661,7 +683,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   syncStyle(DEFAULT_STYLE_ID, getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette)
 
   const spawnBlessing = (x: number, y: number) => {
-    if (currentStyleId === 'temple-dawn' && immersive) return
+    if (isTemple(currentStyleId) && immersive) return
     while (blessingLayer.childElementCount >= MAX_FLOATS) {
       blessingLayer.firstElementChild?.remove()
     }

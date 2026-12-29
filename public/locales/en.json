@@ -16,7 +16,7 @@
   "ui": {
     "title": "Cyber Muyu",
     "hint": "Drag to rotate · Tap to strike",
-    "seatedHint": "Drag to look · Tap or hold to strike",
+    "seatedHint": "Swipe for views · Hold to charge",
     "merit": "Merit",
     "meritPop": "Merit +1",
     "switchStyle": "Change style",
@@ -68,6 +68,18 @@
           "harborGlow": "Harbor Glow",
           "winterBlank": "Winter Blank"
         }
+      },
+      "temple-rain": {
+        "name": "Courtyard Rain",
+        "vibe": "Blue hour",
+        "description": "Rain on stone under the eaves",
+        "palettes": { "rosewood": "Rosewood" }
+      },
+      "temple-lanna": {
+        "name": "Lanna Gold",
+        "vibe": "Sunset",
+        "description": "Firelight in a northern Thai temple",
+        "palettes": { "rosewood": "Rosewood" }
       },
       "temple-dawn": {
         "name": "Temple at Dawn",

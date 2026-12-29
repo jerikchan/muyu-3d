@@ -67,21 +67,34 @@ try {
   await page.waitForFunction(() => window.hallCount === 1)
   const merit = () => page.evaluate(() => window.__muyuApp.getMerit())
   const count = await merit()
-  const restX = await page.locator('#stage').evaluate((el) => el.style.backgroundPositionX)
+  const shot = () => page.locator('#stage').getAttribute('data-shot')
+  const immersiveCamera = page.locator('.immersive-restore.shot-control')
   await page.mouse.move(195, 515)
   await page.mouse.down()
   await page.mouse.move(340, 450, { steps: 3 })
-  await page.waitForFunction(
-    (x) => document.querySelector('#stage').style.backgroundPositionX !== x,
-    restX,
-  )
   await page.mouse.move(195, 515)
   await page.mouse.up()
-  await page.waitForFunction(
-    (x) => document.querySelector('#stage').style.backgroundPositionX === x,
-    restX,
-  )
+  assert.equal(await shot(), 'front')
   assert.equal(await merit(), count, 'round-trip drag must never count as a tap')
+  const swipe = async (x) => {
+    await page.mouse.move(195, 515)
+    await page.mouse.down()
+    await page.mouse.move(x, 510, { steps: 4 })
+    await page.mouse.up()
+  }
+  await swipe(60)
+  assert.equal(await shot(), 'side')
+  await swipe(330)
+  assert.equal(await shot(), 'front')
+  await immersiveCamera.click()
+  assert.equal(await shot(), 'side')
+  await immersiveCamera.click()
+  assert.equal(await shot(), 'top')
+  await immersiveCamera.click()
+  assert.equal(await shot(), 'front')
+  assert.equal(await merit(), count, 'swipes and camera buttons must not strike')
+  await page.waitForTimeout(650)
+  await page.mouse.move(195, 515)
   await page.mouse.down()
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await page.mouse.up()
@@ -97,7 +110,7 @@ try {
   for (let i = 0; i < 3; i++) await page.touchscreen.tap(195, 515)
   await page.waitForFunction(() => window.peaks.length === 5)
   assert.equal(await merit(), count + 4)
-  console.log('Drag, return, cancellation, long press and rapid hits passed.')
+  console.log('Swipe, camera controls, cancellation, long press and rapid hits passed.')
   const photo = () => page.locator('#stage').evaluate((el) => el.style.backgroundImage)
   const portrait = await photo()
   await page.setViewportSize({ width: 844, height: 390 })
@@ -120,15 +133,44 @@ try {
     await page.screenshot({ path: process.env.SCREEN_DIR + '/portrait.jpg' })
   await page.evaluate(() => window.__muyuApp.setStyle('cel-botw'))
   assert.equal(await photo(), '')
+  assert.equal(await shot(), null)
+  const dockCamera = page.locator('.zen-dock .shot-control')
+  assert.equal(await dockCamera.isVisible(), false)
   await tap(195, 422)
   await page.evaluate(() => window.__muyuApp.setStyle('temple-dawn'))
   await loaded()
   console.log('Both orientations, taps, reverb reuse, and style switching passed.')
+  const visit = async (id) => {
+    await page.evaluate((id) => window.__muyuApp.setStyle(id), id)
+    await page.waitForFunction(
+      (id) =>
+        window.__muyuApp.getStyleId() === id &&
+        document.querySelector('#stage').style.backgroundImage.includes('blob:'),
+      id,
+    )
+    await page.waitForTimeout(650)
+    await tap(195, 515)
+  }
+  await visit('temple-rain')
+  await dockCamera.click()
+  assert.equal(await shot(), 'side')
+  await visit('temple-lanna')
+  assert.equal(await shot(), 'side')
+  await dockCamera.click()
+  assert.equal(await shot(), 'top')
+  await page.waitForTimeout(650)
+  await tap(195, 515)
+  await page.waitForFunction(
+    async () => (await (await caches.open('temple-scenery-v1')).keys()).length === 5,
+  )
+  assert.equal(hits.length, 5)
   await context.setOffline(true)
   await page.reload()
   await loaded()
   await tap(195, 515)
-  assert.equal(hits.length, 3)
+  await visit('temple-lanna')
+  await visit('temple-rain')
+  assert.equal(hits.length, 5)
   assert.deepEqual(errors, [])
   console.log('Offline restart and strike passed.')
 } finally {

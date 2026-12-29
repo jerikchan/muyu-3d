@@ -1,3 +1,4 @@
+import { isTemple } from '../styles/templeScenes'
 import * as THREE from 'three'
 import { MuyuSound } from '../audio'
 import { createOrbitRig, createStudioRenderer } from '../core-3d'
@@ -34,6 +35,7 @@ export interface MuyuApp {
   setSubPalette: (id: string) => void
   setMallet: (id: MalletId) => void
   setAutoRotate: (enabled: boolean) => void
+  changeShot: (direction: number) => void
   setDrawerOpen: (open: boolean) => void
   setAutoTap: (enabled: boolean) => boolean
   setAutoTapSpeed: (id: AutoTapSpeedId) => void
@@ -133,7 +135,6 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     holdStart = null
     heldPoint = null
     dragged = false
-    rig.setParallax(0, 0)
     mallet.setCharge(0)
   }
   let firstFrameRendered = false
@@ -264,7 +265,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   }
 
   const fireImpact = (point: THREE.Vector3, strength: number) => {
-    const seated = host.activeStyleId === 'temple-dawn'
+    const seated = isTemple(host.activeStyleId)
     const edge = seated ? Math.min(1, Math.abs(point.x)) : 0
     if (seated) onImpact?.(projectFeedback())
     sound.play(seated, seated ? strength : 1, edge)
@@ -289,7 +290,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       onHumanStrike?.()
     }
     onMerit(merit)
-    if (host.activeStyleId !== 'temple-dawn') onImpact?.(projectFeedback())
+    if (!isTemple(host.activeStyleId)) onImpact?.(projectFeedback())
     if (mallet.isVisible()) {
       mallet.trigger(() => fireImpact(point, strength), strength)
     } else {
@@ -326,7 +327,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     downY = event.clientY
     downId = event.pointerId
     dragged = false
-    if (host.activeStyleId === 'temple-dawn' && !tapOnly) {
+    if (isTemple(host.activeStyleId) && !tapOnly) {
       canvas.setPointerCapture(event.pointerId)
       heldPoint = hitTarget(downX, downY)
       if (heldPoint) holdStart = performance.now()
@@ -334,15 +335,13 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   }
 
   const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerId !== downId || host.activeStyleId !== 'temple-dawn' || tapOnly) return
+    if (event.pointerId !== downId || !isTemple(host.activeStyleId) || tapOnly) return
     const dx = event.clientX - downX,
       dy = event.clientY - downY
     if (!dragged && Math.hypot(dx, dy) <= tapMoveLimit) return
     dragged = true
     holdStart = null
     mallet.setCharge(0)
-    const reach = Math.max(80, Math.min(canvas.clientWidth, canvas.clientHeight) * 0.36)
-    rig.setParallax(dx / reach, dy / reach)
   }
 
   const onPointerCancel = (event: PointerEvent) => {
@@ -355,7 +354,19 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     const charge = chargeAt(performance.now())
     const contact = heldPoint
     clearPointer()
-    if (!interactive || moved || !running) return
+    if (!interactive || !running) return
+    if (moved) {
+      const dx = event.clientX - downX
+      if (
+        !tapOnly &&
+        isTemple(host.activeStyleId) &&
+        Math.abs(dx) > 56 &&
+        Math.abs(dx) > 1.4 * Math.abs(event.clientY - downY)
+      ) {
+        rig.changeShot(dx < 0 ? 1 : -1)
+      }
+      return
+    }
     const hit =
       contact ?? hitTarget(event.clientX, event.clientY) ?? (tapOnly ? defaultStrikePoint() : null)
     if (hit) strikeAt(hit, true, 1 + charge * 0.42)
@@ -385,7 +396,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     if (holdStart !== null) mallet.setCharge(chargeAt(now))
     rig.applyBreathing((now - started) / 1000, demoMotion)
     // Keep the original animation order on styles that squash the fish.
-    const seated = host.activeStyleId === 'temple-dawn'
+    const seated = isTemple(host.activeStyleId)
     if (!seated) strike.update(dt)
     mallet.update(dt, (now - started) / 1000)
     if (seated) strike.update(dt)
@@ -481,6 +492,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     setMallet: (id) => {
       applyMallet(id)
     },
+    changeShot: rig.changeShot,
     setAutoRotate: (enabled) => {
       rig.controls.autoRotate = enabled
     },

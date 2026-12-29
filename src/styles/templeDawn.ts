@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { getMaterialPreset } from '../core-3d/materials'
+import { temples, type TempleId } from './templeScenes'
 import { createTempleTable } from './templeTable'
 import type { ArtStyleDefinition } from './types'
 
@@ -24,14 +25,14 @@ async function scenery(file: string, signal: AbortSignal) {
   return response
 }
 
-function textile() {
+function textile(cloth: string, thread: string) {
   const c = document.createElement('canvas')
   c.width = 512
   c.height = 256
   const g = c.getContext('2d')!
-  g.fillStyle = '#85251b'
+  g.fillStyle = cloth
   g.fillRect(0, 0, 512, 256)
-  g.strokeStyle = '#cb8244'
+  g.strokeStyle = thread
   g.lineWidth = 2
   for (let x = 0; x <= 512; x += 64) {
     for (let y = 0; y <= 256; y += 64) {
@@ -69,14 +70,18 @@ function contact() {
   return new THREE.CanvasTexture(c)
 }
 
-export function createTempleDawn(): ArtStyleDefinition {
+export function createTemple(id: TempleId): ArtStyleDefinition {
+  const theme = temples[id]
+  const rain = id === 'temple-rain'
+  const lanna = id === 'temple-lanna'
+  const dawn = id === 'temple-dawn'
   let strength = 1
   return {
-    id: 'temple-dawn',
-    name: '空山晨寺',
-    description: '晨光入殿，檀木轻鸣',
-    vibeTag: '山寺晨光',
-    paletteStrip: ['#221613', '#834423', '#b96437', '#ffdc93'],
+    id,
+    name: theme.name,
+    description: theme.description,
+    vibeTag: theme.vibeTag,
+    paletteStrip: theme.paletteStrip,
     uiTone: 'dark',
     defaultSubPalette: 'rosewood',
     subPalettes: [{ id: 'rosewood', name: '檀木', swatch: '#aa5a33' }],
@@ -84,7 +89,7 @@ export function createTempleDawn(): ArtStyleDefinition {
       ink: '#fff2d6',
       inkSoft: '#dec9a9',
       gold: '#ffda96',
-      panel: 'rgba(35,22,15,.79)',
+      panel: rain ? 'rgba(9,26,38,.84)' : lanna ? 'rgba(48,13,7,.83)' : 'rgba(35,22,15,.79)',
       panelBorder: 'rgba(252,216,161,.24)',
       chip: 'rgba(240,200,150,.11)',
       chipActiveBg: '#ffdb98',
@@ -108,7 +113,7 @@ export function createTempleDawn(): ArtStyleDefinition {
       if (!mesh.castShadow) return preset.cavity
       const wood = preset.body.clone()
       wood.userData.keepAlive = false
-      wood.color.set(0xe3d5c5)
+      wood.color.set(rain ? 0xbac2cc : lanna ? 0xffdfa7 : 0xe3d5c5)
       wood.roughness = 0.81
       wood.clearcoat = 0.095
       wood.clearcoatRoughness = 0.36
@@ -141,8 +146,8 @@ export function createTempleDawn(): ArtStyleDefinition {
       const abort = new AbortController()
       const group = new THREE.Group()
       scene.add(group)
-      const key = new THREE.DirectionalLight(0xffe6c3, 3.7)
-      key.position.set(-4, 5, 1)
+      const key = new THREE.DirectionalLight(theme.key, rain ? 2.45 : lanna ? 4.6 : 3.7)
+      key.position.set(lanna ? 4 : -4, 5, 1)
       key.castShadow = true
       key.shadow.mapSize.set(1024, 1024)
       Object.assign(key.shadow.camera, {
@@ -156,11 +161,11 @@ export function createTempleDawn(): ArtStyleDefinition {
       key.shadow.camera.updateProjectionMatrix()
       key.shadow.normalBias = 0.008
       key.shadow.bias = -0.00035
-      const rim = new THREE.DirectionalLight(0xffcc99, 2.15)
-      rim.position.set(-1, 1, -2)
-      group.add(key, key.target, rim, new THREE.HemisphereLight(0xfff0df, 0xcf8861, 1.25))
+      const rim = new THREE.DirectionalLight(theme.rim, rain ? 3.3 : 2.15)
+      rim.position.set(lanna ? 1 : -1, 1, -2)
+      group.add(key, key.target, rim, new THREE.HemisphereLight(theme.sky, theme.bounce, 1.25))
       const shade = contact()
-      const table = createTempleTable(shade)
+      const table = createTempleTable(shade, id)
       group.add(table.root)
       let cushion: THREE.Group | undefined
       const shadow = new THREE.Mesh(
@@ -174,10 +179,10 @@ export function createTempleDawn(): ArtStyleDefinition {
       ao.scale.setScalar(0.54)
       ao.position.set(0, -0.56, 0)
       group.add(shadow, ao)
-      const weave = textile()
+      const weave = textile(theme.cloth, theme.thread)
       const silk = new THREE.MeshStandardMaterial({ map: weave, roughness: 0.72 })
       const braid = new THREE.MeshStandardMaterial({
-        color: 0xffbd61,
+        color: rain ? 0xb5955b : 0xffbd61,
         metalness: 0.34,
         roughness: 0.49,
       })
@@ -185,19 +190,17 @@ export function createTempleDawn(): ArtStyleDefinition {
       const failed = new Set<boolean>()
       let lastBackground = ''
       let lastAspect = 0
-      let lastShift = Infinity
       const setBackdrop = (wide: boolean) => {
         const url = plates.get(wide) ?? plates.get(!wide)
         if (!url || url === lastBackground) return
         lastBackground = url
         lastAspect = 0
-        lastShift = Infinity
         canvas.style.background = 'url(' + url + ') center 10% / cover no-repeat'
       }
       canvas.style.background = 'linear-gradient(165deg,#725137,#24130a)'
       const wideFirst = canvas.clientWidth > canvas.clientHeight * 1.18
-      for (const wide of [wideFirst, !wideFirst]) {
-        void scenery(wide ? 'wide-v1.webp' : 'dawn-v1.webp', abort.signal)
+      for (const wide of dawn ? [wideFirst, !wideFirst] : [false]) {
+        void scenery(wide ? 'wide-v1.webp' : theme.plate, abort.signal)
           .then((r) => r.blob())
           .then((blob) => {
             if (abort.signal.aborted) return
@@ -205,7 +208,7 @@ export function createTempleDawn(): ArtStyleDefinition {
             plates.set(wide, url)
             if (!wide) table.loadGrain(url)
             const currentWide = canvas.clientWidth > canvas.clientHeight * 1.18
-            if (wide === currentWide || failed.has(currentWide)) setBackdrop(currentWide)
+            if (!dawn || wide === currentWide || failed.has(currentWide)) setBackdrop(currentWide)
           })
           .catch(() => {
             failed.add(wide)
@@ -235,6 +238,9 @@ export function createTempleDawn(): ArtStyleDefinition {
         .catch(() => {
           if (!abort.signal.aborted) shadow.position.y = -0.65
         })
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const shower = rain && !reduced ? createRain() : null
+      if (shower) group.add(shower)
       const seed = Float32Array.from({ length: 96 * 3 }, () => Math.random())
       const geo = new THREE.BufferGeometry()
       const pos = new THREE.BufferAttribute(seed.slice(), 3)
@@ -251,12 +257,15 @@ export function createTempleDawn(): ArtStyleDefinition {
         }),
       )
       dust.frustumCulled = false
-      group.add(dust)
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!rain) group.add(dust)
       return {
         update(_, time, state) {
           const t = reduced ? 0 : time
-          table.update(t, state.width / state.height)
+          table.update(
+            t,
+            state.width / state.height,
+            Math.atan2(camera.position.x, camera.position.z),
+          )
           if (cushion) {
             const age = state.tapAge
             const sink =
@@ -268,37 +277,44 @@ export function createTempleDawn(): ArtStyleDefinition {
             cushion.position.y = -0.9 * (1 - cushion.scale.y)
             ao.position.y = -0.56 - sink
           }
-          for (let i = 0; i < pos.count; i++) {
-            const y = ((seed[i * 3 + 1] + t * 0.018) % 1) * 4 - 1
-            pos.setXYZ(
-              i,
-              (seed[i * 3] - 0.5) * 5 - y * 0.52 + 0.09 * Math.sin(i + t * 0.56),
-              y,
-              -1.2 - seed[i * 3 + 2] * 2,
-            )
+          if (shower) {
+            shower.material.uniforms.time.value = t
+            shower.material.uniforms.aspect.value = state.width / state.height
           }
+          if (!rain)
+            for (let i = 0; i < pos.count; i++) {
+              const y = ((seed[i * 3 + 1] + t * 0.018) % 1) * 4 - 1
+              pos.setXYZ(
+                i,
+                (seed[i * 3] - 0.5) * 5 - y * 0.52 + 0.09 * Math.sin(i + t * 0.56),
+                y,
+                -1.2 - seed[i * 3 + 2] * 2,
+              )
+            }
           pos.needsUpdate = true
           const wide = state.width > state.height * 1.18
           if (plates.has(wide)) setBackdrop(wide)
-          const x = wide ? 42 : 54
-          const yaw = Math.atan2(camera.position.x, camera.position.z) - Math.atan2(0.76, 4.2)
-          const shift = reduced ? 0 : Math.round(yaw * 185) / 10
           const aspect = state.width / state.height
           if (lastBackground && lastAspect !== aspect) {
             lastAspect = aspect
-            const ratio = wide ? 2.3 : 1
-            const scale = 1.085 * Math.max(aspect, ratio)
-            canvas.style.backgroundSize = ((100 * scale) / aspect).toFixed(2) + '% auto'
-          }
-          if (lastBackground && lastShift !== x - shift) {
-            lastShift = x - shift
-            canvas.style.backgroundPositionX = lastShift + '%'
+            const ratio = wide || !dawn ? 2.3 : 1
+            const scale = (dawn ? 1.085 : 1.01) * Math.max(aspect, ratio)
+            const width = scale / aspect
+            const target = wide ? 0.356 : 0.5
+            const x = dawn
+              ? wide
+                ? 42
+                : 52.7
+              : THREE.MathUtils.clamp((theme.focus * width - target) / (width - 1), 0, 1) * 100
+            canvas.style.backgroundSize = (100 * width).toFixed(2) + '% auto'
+            canvas.style.backgroundPositionX = x + '%'
           }
         },
         resize() {},
         dispose() {
           abort.abort()
           table.dispose()
+          shower?.material.dispose()
           for (const plate of plates.values()) URL.revokeObjectURL(plate)
           canvas.style.background = ''
           scene.remove(group)
@@ -326,4 +342,39 @@ export function createTempleDawn(): ArtStyleDefinition {
     update() {},
     dispose() {},
   }
+}
+
+// A distant screen-space layer. The depth buffer occludes rain behind every
+// physical surface including the table, and caps it below the sheltered eaves.
+function createRain() {
+  const rain = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { time: { value: 0 }, aspect: { value: 1 } },
+      vertexShader: `varying vec2 st;
+      void main(){st=uv;gl_Position=vec4(position.xy,.9999,1.);}`,
+      fragmentShader: `varying vec2 st;
+      uniform float time,aspect;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(41.21,173.39)))*13451.58);}
+      float streaks(vec2 p,float seed){
+        float lane=floor(p.x);
+        p.y+=time*(3.7+2.8*hash(vec2(lane,seed)))+hash(vec2(seed,lane))*11.;
+        float n=hash(floor(p)+seed);
+        float dx=abs(fract(p.x)-.15-.7*n);
+        float dy=abs(fract(p.y)-.5);
+        return (1.-smoothstep(.0,.05,dx))*(1.-smoothstep(.0,.17,dy))*n;
+      }
+      void main(){
+        vec2 p=vec2(st.x*aspect-st.y*.055,st.y);
+        float a=streaks(p*vec2(59.,10.),3.)+.48*streaks(p*vec2(85.,16.),11.);
+        a*=smoothstep(.46,.55,st.y)*(1.-smoothstep(.91,.96,st.y));
+        gl_FragColor=vec4(.74,.87,1.,a*.54);
+      }`,
+    }),
+  )
+  rain.frustumCulled = false
+  rain.renderOrder = -4
+  return rain
 }

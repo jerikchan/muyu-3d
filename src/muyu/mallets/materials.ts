@@ -1,3 +1,4 @@
+import { isTemple } from '../../styles/templeScenes'
 import * as THREE from 'three'
 import { getMaterialPreset } from '../../core-3d/materials'
 import type { MalletPart } from './types'
@@ -945,7 +946,7 @@ export function createMalletMaterial(
   look: MalletStyleLook,
 ): THREE.Material {
   const part = (mesh.userData.malletPart as MalletPart | undefined) ?? 'wood'
-  const physical = look.styleId === 'studio-pbr' || look.styleId === 'temple-dawn'
+  const physical = look.styleId === 'studio-pbr' || isTemple(look.styleId)
   mesh.castShadow = physical && part !== 'fx'
   mesh.receiveShadow = physical
   if (physical) {
@@ -959,7 +960,7 @@ export function createMalletOutline(
   look: MalletStyleLook,
 ): THREE.Object3D | null {
   if (
-    (look.styleId === 'studio-pbr' || look.styleId === 'temple-dawn') ||
+    (look.styleId === 'studio-pbr' || isTemple(look.styleId)) ||
     outlineWidth(look.styleId) <= 0 ||
     mesh.userData.skipOutline === true
   ) {

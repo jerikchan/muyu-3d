@@ -9,7 +9,7 @@ export interface OrbitRig {
   setContentBounds: (box: THREE.Box3 | null) => void
   setDrawerOpen: (open: boolean) => void
   setOrbitEnabled: (enabled: boolean) => void
-  setParallax: (x: number, y: number) => void
+  changeShot: (direction: number) => void
   update: (dt: number) => void
   applyBreathing: (elapsed: number, enabled: boolean) => void
   reset: () => void
@@ -49,39 +49,32 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
   let drawerOpen = false
   let inputEnabled = true
   const rest = new THREE.Spherical()
-  const lookOffset = new THREE.Vector2()
-  const drag = new THREE.Vector2()
+  // Distance multiplier, polar angle and azimuth. Interpolate in spherical
+  // coordinates so the lens never passes through the instrument.
+  const shots = [
+    { name: 'front', distance: 1, polar: 1.2, yaw: 0.179 },
+    { name: 'side', distance: 0.835, polar: 1.18, yaw: -0.61 },
+    { name: 'top', distance: 0.785, polar: 0.5, yaw: 0.43 },
+  ]
+  let shot = 0
+  const current = new THREE.Spherical()
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let phase = 0
-  const setParallax = (x: number, y: number) => {
-    drag.set(x, y).clampScalar(-1, 1)
+  const changeShot = (direction: number) => {
+    if (!activeView.seated) return
+    shot = direction === 0 ? 0 : (shot + direction + shots.length) % shots.length
+    canvas.dataset.shot = shots[shot].name
   }
   const update = (dt: number) => {
     if (!activeView.seated) {
       controls.update()
       return
     }
-    const moving = drag.lengthSq() > 0
-    const motion = reducedMotion.matches ? 0.35 : 1
-    const drift = controls.autoRotate && !moving
-    if (drift) phase += dt * 0.44
-    // Frame-rate independent return to the authored view; never accumulate Euler angles.
-    const rate = moving ? 19 : 5.8
-    lookOffset.x = THREE.MathUtils.damp(
-      lookOffset.x,
-      drift ? 0.72 * Math.sin(phase) : drag.x,
-      rate,
-      dt,
-    )
-    lookOffset.y = THREE.MathUtils.damp(lookOffset.y, drag.y, rate, dt)
-    if (!moving && !drift && lookOffset.lengthSq() < 1e-6) lookOffset.set(0, 0)
-    camera.position
-      .setFromSphericalCoords(
-        rest.radius,
-        rest.phi + lookOffset.y * 0.052 * motion,
-        rest.theta - lookOffset.x * 0.105 * motion,
-      )
-      .add(controls.target)
+    const preset = shots[shot]
+    const step = dt === 0 || reducedMotion.matches ? 1 : 1 - Math.exp(-8 * dt)
+    current.radius = THREE.MathUtils.lerp(current.radius, rest.radius * preset.distance, step)
+    current.phi = THREE.MathUtils.lerp(current.phi, preset.polar, step)
+    current.theta = THREE.MathUtils.lerp(current.theta, preset.yaw, step)
+    camera.position.setFromSpherical(current).add(controls.target)
     camera.lookAt(controls.target)
   }
   let contentBounds: THREE.Box3 | null = null
@@ -105,9 +98,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
         .setLength(distance)
         .add(controls.target)
       rest.setFromVector3(camera.position.clone().sub(controls.target))
-      drag.set(0, 0)
-      lookOffset.set(0, 0)
-      phase = 0
+      canvas.dataset.shot = shots[shot].name
       update(0)
       const side = drawerOpen && aspect > 1 && height <= 700
       const dx = side ? -Math.min(440, width * 0.48) * 0.5 : wide ? -width * 0.16 : 0
@@ -172,10 +163,15 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
   }
 
   const reset = () => {
+    changeShot(0)
     frameDefault()
   }
 
   const setView = (view: StyleView) => {
+    if (!view.seated) {
+      shot = 0
+      delete canvas.dataset.shot
+    }
     activeView = view
     controls.enabled = inputEnabled && !view.seated
     frameDefault()
@@ -215,7 +211,7 @@ export function createOrbitRig(canvas: HTMLCanvasElement): OrbitRig {
     setContentBounds,
     setDrawerOpen,
     setOrbitEnabled,
-    setParallax,
+    changeShot,
     update,
     applyBreathing,
     reset,
