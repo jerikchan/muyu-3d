@@ -6,6 +6,7 @@ export class StrikeAnimator {
   private readonly restPosition = new THREE.Vector3()
   private elapsed = 1
   private active = false
+  private seatedStrength = 0
 
   constructor(target: THREE.Object3D) {
     this.target = target
@@ -13,7 +14,14 @@ export class StrikeAnimator {
     this.restPosition.copy(target.position)
   }
 
-  trigger(): void {
+  reset(): void {
+    this.target.position.copy(this.restPosition)
+    this.target.scale.copy(this.restScale)
+    this.active = false
+  }
+
+  trigger(seatedStrength = 0): void {
+    this.seatedStrength = seatedStrength
     this.elapsed = 0
     this.active = true
   }
@@ -25,6 +33,13 @@ export class StrikeAnimator {
 
     this.elapsed += dt
     const t = this.elapsed
+    if (this.seatedStrength) {
+      // A rigid block on yielding fabric, not a squash/stretch of the wood.
+      this.target.position.y =
+        this.restPosition.y - 0.039 * this.seatedStrength * Math.exp(-14 * t) * Math.sin(38 * t)
+      if (t > 0.45) this.reset()
+      return
+    }
     const squash = Math.exp(-t * 9.5) * Math.cos(t * 22)
     const rebound = 1 - squash * 0.085
     const widen = 1 + squash * 0.045

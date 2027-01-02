@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { prepareCelAttributes } from '../styles/celAttributes'
 
 function parseGltf(loader: GLTFLoader, data: ArrayBuffer): Promise<GLTF> {

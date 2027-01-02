@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 export interface StudioRenderer {
   renderer: THREE.WebGLRenderer
-  resize: () => void
+  resize: (width?: number, height?: number, dpr?: number) => void
   dispose: () => void
 }
 
@@ -21,11 +21,12 @@ export function createStudioRenderer(canvas: HTMLCanvasElement): StudioRenderer 
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.setClearColor(0x000000, 0)
 
-  const resize = () => {
-    const width = canvas.clientWidth || window.innerWidth
-    const height = canvas.clientHeight || window.innerHeight
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    renderer.setPixelRatio(dpr)
+  const resize = (
+    width = canvas.clientWidth || window.innerWidth,
+    height = canvas.clientHeight || window.innerHeight,
+    dpr = Math.min(window.devicePixelRatio || 1, 2),
+  ) => {
+    if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr)
     renderer.setSize(width, height, false)
   }
 

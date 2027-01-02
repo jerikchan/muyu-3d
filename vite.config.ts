@@ -5,20 +5,23 @@ import { defineConfig, type Plugin } from 'vite'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const platform = process.env.VITE_PLATFORM ?? 'web'
-const hosted =
-  platform === 'taptap-play' ||
-  platform === 'douyin-xiaozhan' ||
-  platform === 'xhs-minitool' ||
-  platform === 'bilibili-toy' ||
-  platform === 'taptap-cn'
+const hostedPlatforms = new Set([
+  'taptap-play',
+  'taptap-cn',
+  'douyin-xiaozhan',
+  'douyin-interest-card',
+  'xhs-minitool',
+  'bilibili-toy',
+])
+const hosted = hostedPlatforms.has(platform)
 const xhs = platform === 'xhs-minitool'
 
-function embedMuyuGlbPlugin(): Plugin {
-  const virtualId = '\0virtual:muyu-glb'
+function embedBinaryPlugin(virtualName: string, filePath: string): Plugin {
+  const virtualId = `\0${virtualName}`
   return {
-    name: 'embed-muyu-glb',
+    name: `embed-${virtualName}`,
     resolveId(id) {
-      if (id === 'virtual:muyu-glb') {
+      if (id === virtualName) {
         return virtualId
       }
       return undefined
@@ -27,7 +30,7 @@ function embedMuyuGlbPlugin(): Plugin {
       if (id !== virtualId) {
         return undefined
       }
-      const bytes = readFileSync(join(root, 'public/models/muyu.glb'))
+      const bytes = readFileSync(join(root, filePath))
       const base64 = bytes.toString('base64')
       return `
 const b64 = ${JSON.stringify(base64)};
@@ -42,19 +45,22 @@ export default bytes;
   }
 }
 
-function outDirFor(id: string): string {
-  if (id === 'taptap-play') return 'dist-taptap'
-  if (id === 'douyin-xiaozhan') return 'dist-douyin'
-  if (id === 'xhs-minitool') return 'dist-xhs'
-  if (id === 'bilibili-toy') return 'dist-bilibili-toy'
-  if (id === 'taptap-cn') return 'dist-taptap-cn'
-  return 'dist'
+const outDirMap: Record<string, string> = {
+  'taptap-play': 'dist-taptap',
+  'taptap-cn': 'dist-taptap-cn',
+  'douyin-xiaozhan': 'dist-douyin',
+  'douyin-interest-card': 'dist-douyin-card',
+  'xhs-minitool': 'dist-xhs',
+  'bilibili-toy': 'dist-bilibili-toy',
 }
 
 export default defineConfig({
   base: hosted ? './' : '/',
   publicDir: xhs ? false : 'public',
-  plugins: [embedMuyuGlbPlugin()],
+  plugins: [
+    embedBinaryPlugin('virtual:muyu-glb', 'public/models/muyu.glb'),
+    embedBinaryPlugin('virtual:temple-cushion-glb', 'public/temple/cushion-v1.glb'),
+  ],
   server: {
     host: '127.0.0.1',
     port: 5173,
@@ -67,7 +73,7 @@ export default defineConfig({
     'import.meta.env.VITE_PLATFORM': JSON.stringify(platform),
   },
   build: {
-    outDir: outDirFor(platform),
+    outDir: outDirMap[platform] ?? 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 0,
     sourcemap: false,

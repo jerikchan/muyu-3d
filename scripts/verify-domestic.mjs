@@ -113,8 +113,9 @@ report.xhs = await withPage(join(root, 'dist-xhs'), 4211, async (page, requests,
 })
 
 report.bilibili = await withPage(join(root, 'dist-bilibili-toy'), 4212, async (page, requests, errors) => {
-  await page.goto('http://127.0.0.1:4212/index.html?drawer=1', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4212/index.html', { waitUntil: 'networkidle' })
   await waitForGame(page)
+  await page.locator('#btn-sheet-blessing').click()
   await page.waitForTimeout(400)
   const state = await page.evaluate(() => {
     const field = document.querySelector('.blessing-field')

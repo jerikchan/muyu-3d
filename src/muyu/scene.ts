@@ -1,3 +1,4 @@
+import { isTemple } from '../styles/templeScenes'
 import * as THREE from 'three'
 import { MuyuSound } from '../audio'
 import { createOrbitRig, createStudioRenderer } from '../core-3d'
@@ -34,6 +35,7 @@ export interface MuyuApp {
   setSubPalette: (id: string) => void
   setMallet: (id: MalletId) => void
   setAutoRotate: (enabled: boolean) => void
+  changeShot: (direction: number) => void
   setDrawerOpen: (open: boolean) => void
   setAutoTap: (enabled: boolean) => boolean
   setAutoTapSpeed: (id: AutoTapSpeedId) => void
@@ -69,6 +71,7 @@ export interface MuyuAppOptions {
   initialAutoTapSpeed?: AutoTapSpeedId
   persistMerit?: boolean
   onMerit: (count: number) => void
+  onFirstFrame?: () => void
   onImpact?: (feedback: StrikeFeedback) => void
   onHumanStrike?: () => void
   onAutoTapChange?: (enabled: boolean) => void
@@ -118,7 +121,26 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   let demoMotion = false
   let lastTime = performance.now()
   const started = performance.now()
-  const strikePoint = new THREE.Vector3()
+  let downX = 0,
+    downY = 0
+  let downId: number | null = null
+  let dragged = false
+  let holdStart: number | null = null
+  let heldPoint: THREE.Vector3 | null = null
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const chargeAt = (now: number) =>
+    holdStart === null ? 0 : THREE.MathUtils.clamp((now - holdStart - 150) / 620, 0, 1)
+  const clearPointer = () => {
+    downId = null
+    holdStart = null
+    heldPoint = null
+    dragged = false
+    mallet.setCharge(0)
+  }
+  let firstFrameRendered = false
+  let frameHandle: number | null = null
+  let contextLost = false
+  let restoreTimer: number | null = null
 
   const frameScene = () => {
     muyu.updateMatrixWorld(true)
@@ -132,6 +154,9 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
 
   const applyPresentation = (styleId: string, subPaletteId?: string) => {
     const info = getArtStyleInfo(styleId)
+    clearPointer()
+    mallet.finishImpact()
+    strike.reset()
     host.apply(styleId, subPaletteId)
     const quat = info.view.modelQuaternion
     if (quat) {
@@ -160,11 +185,46 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
   applyPresentation(DEFAULT_STYLE_ID)
   applyMallet(DEFAULT_MALLET_ID)
 
-  const resize = () => {
-    studio.resize()
-    frameScene()
+  // A dynamic CSS viewport may settle after window.resize (especially on iOS).
+  // Keep the drawing buffer, camera projection and postprocessing targets in
+  // lockstep with the actual canvas before drawing any frame.
+  let viewportWidth = 0
+  let viewportHeight = 0
+  let viewportDpr = 0
+  const syncViewport = () => {
+    if (contextLost) return false
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    if (width <= 0 || height <= 0) return false
+    if (width === viewportWidth && height === viewportHeight && dpr === viewportDpr) return false
+    clearPointer()
+    studio.resize(width, height, dpr)
+    rig.resize(width, height)
     host.resize()
+    viewportWidth = width
+    viewportHeight = height
+    viewportDpr = dpr
+    return true
   }
+
+  const resize = () => {
+    // ResizeObserver runs before paint, after layout. Redraw the same scene
+    // rather than letting the browser stretch the previous drawing buffer.
+    if (syncViewport() && firstFrameRendered && running && bridge.lifecycle.isRunning()) {
+      host.update(0, (performance.now() - started) / 1000)
+      host.render()
+    }
+  }
+
+  const fallback = document.querySelector<HTMLElement>('#webgl-fallback')
+  const retryButton = document.querySelector<HTMLButtonElement>('#btn-webgl-retry')
+  const hideFallback = () => {
+    if (fallback) {
+      fallback.hidden = true
+    }
+  }
+  retryButton?.addEventListener('click', () => window.location.reload())
 
   const hitTarget = (clientX: number, clientY: number): THREE.Vector3 | null => {
     const rect = canvas.getBoundingClientRect()
@@ -193,24 +253,25 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     box.getCenter(projected)
     projected.y = box.max.y
     projected.project(rig.camera)
+    const topOffset = Math.max(36, rect.height * 0.16)
+    const minTop = rect.height <= 460 ? 36 : 88
+    const bottomOffset = rect.height <= 460 ? 52 : 120
     const x = rect.left + (projected.x * 0.5 + 0.5) * rect.width
-    const y = rect.top + (-projected.y * 0.5 + 0.5) * rect.height - 92
+    const y = rect.top + (-projected.y * 0.5 + 0.5) * rect.height - topOffset
     return {
       x: Math.min(rect.right - 48, Math.max(rect.left + 48, x)),
-      y: Math.min(rect.bottom - 120, Math.max(rect.top + 88, y)),
+      y: Math.min(rect.bottom - bottomOffset, Math.max(rect.top + minTop, y)),
     }
   }
 
-  const fireImpact = (point: THREE.Vector3) => {
-    sound.play()
-    strike.trigger()
-    host.onTap({
-      point,
-      muyu,
-      scene,
-      camera: rig.camera,
-      renderer: studio.renderer,
-    })
+  const fireImpact = (point: THREE.Vector3, strength: number) => {
+    const seated = isTemple(host.activeStyleId)
+    const edge = seated ? Math.min(1, Math.abs(point.x)) : 0
+    if (seated) onImpact?.(projectFeedback())
+    sound.play(seated, seated ? strength : 1, edge)
+    if (!seated) strike.trigger()
+    else if (!reducedMotion.matches) strike.trigger(strength)
+    host.onTap({ point, muyu, scene, camera: rig.camera, renderer: studio.renderer, strength })
   }
 
   const defaultStrikePoint = (): THREE.Vector3 => {
@@ -219,8 +280,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     return new THREE.Vector3(center.x, box.max.y - 0.02, center.z + 0.06)
   }
 
-  const strikeAt = (point: THREE.Vector3, human: boolean) => {
-    strikePoint.copy(point)
+  const strikeAt = (point: THREE.Vector3, human: boolean, strength = 1) => {
     merit += 1
     best = Math.max(best, merit)
     if (persistMerit) {
@@ -230,15 +290,16 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
       onHumanStrike?.()
     }
     onMerit(merit)
-    onImpact?.(projectFeedback())
+    if (!isTemple(host.activeStyleId)) onImpact?.(projectFeedback())
     if (mallet.isVisible()) {
-      mallet.trigger(() => fireImpact(strikePoint))
+      mallet.trigger(() => fireImpact(point, strength), strength)
     } else {
-      fireImpact(strikePoint)
+      fireImpact(point, strength)
     }
   }
 
   const autoTap = new AutoTapLoop(() => {
+    if (holdStart !== null) return
     if (merit < AUTOTAP_UNLOCK_MERIT) {
       autoTap.setEnabled(false)
       onAutoTapChange?.(false)
@@ -251,68 +312,172 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     autoTap.setSpeed(options.initialAutoTapSpeed)
   }
 
-  let downX = 0
-  let downY = 0
-  let downId: number | null = null
+  const tapOnly = bridge.tapOnly === true
+  const tapMoveLimit = tapOnly ? 16 : TAP_MOVE_PX
+  if (tapOnly) rig.setOrbitEnabled(false)
 
   const onPointerDown = (event: PointerEvent) => {
+    if (!interactive || !running || event.button !== 0) return
+    if (!event.isPrimary) {
+      clearPointer()
+      return
+    }
     sound.unlock()
     downX = event.clientX
     downY = event.clientY
     downId = event.pointerId
+    dragged = false
+    if (isTemple(host.activeStyleId) && !tapOnly) {
+      canvas.setPointerCapture(event.pointerId)
+      heldPoint = hitTarget(downX, downY)
+      if (heldPoint) holdStart = performance.now()
+    }
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerId !== downId || !isTemple(host.activeStyleId) || tapOnly) return
+    const dx = event.clientX - downX,
+      dy = event.clientY - downY
+    if (!dragged && Math.hypot(dx, dy) <= tapMoveLimit) return
+    dragged = true
+    holdStart = null
+    mallet.setCharge(0)
+  }
+
+  const onPointerCancel = (event: PointerEvent) => {
+    if (event.pointerId === downId) clearPointer()
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    if (downId !== event.pointerId) {
+    if (event.pointerId !== downId) return
+    const moved = dragged || Math.hypot(event.clientX - downX, event.clientY - downY) > tapMoveLimit
+    const charge = chargeAt(performance.now())
+    const contact = heldPoint
+    clearPointer()
+    if (!interactive || !running) return
+    if (moved) {
+      const dx = event.clientX - downX
+      if (
+        !tapOnly &&
+        isTemple(host.activeStyleId) &&
+        Math.abs(dx) > 56 &&
+        Math.abs(dx) > 1.4 * Math.abs(event.clientY - downY)
+      ) {
+        rig.changeShot(dx < 0 ? 1 : -1)
+      }
       return
     }
-    const dx = event.clientX - downX
-    const dy = event.clientY - downY
-    downId = null
-    if (!interactive) {
-      return
-    }
-    if (dx * dx + dy * dy > TAP_MOVE_PX * TAP_MOVE_PX) {
-      return
-    }
-    const hit = hitTarget(event.clientX, event.clientY)
-    if (hit) {
-      strikeAt(hit, true)
-    }
+    const hit =
+      contact ?? hitTarget(event.clientX, event.clientY) ?? (tapOnly ? defaultStrikePoint() : null)
+    if (hit) strikeAt(hit, true, 1 + charge * 0.42)
   }
 
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointercancel', onPointerCancel)
+  canvas.addEventListener('lostpointercapture', onPointerCancel)
+  window.addEventListener('blur', clearPointer)
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointerup', onPointerUp)
   window.addEventListener('resize', resize)
+  window.visualViewport?.addEventListener('resize', resize)
+  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
+  resizeObserver?.observe(canvas)
+
+  const tick = (now: number) => {
+    frameHandle = null
+    if (!running || contextLost || !bridge.lifecycle.isRunning()) {
+      return
+    }
+    syncViewport()
+    const frameSeconds = (now - lastTime) / 1000
+    const dt = Math.min(0.033, frameSeconds)
+    lastTime = now
+    rig.update(Math.min(0.1, frameSeconds))
+    if (holdStart !== null) mallet.setCharge(chargeAt(now))
+    rig.applyBreathing((now - started) / 1000, demoMotion)
+    // Keep the original animation order on styles that squash the fish.
+    const seated = isTemple(host.activeStyleId)
+    if (!seated) strike.update(dt)
+    mallet.update(dt, (now - started) / 1000)
+    if (seated) strike.update(dt)
+    host.update(dt, (now - started) / 1000)
+    host.render()
+    if (!firstFrameRendered) {
+      firstFrameRendered = true
+      options.onFirstFrame?.()
+    }
+    frameHandle = requestAnimationFrame(tick)
+  }
+
+  const stopFrame = () => {
+    if (frameHandle !== null) {
+      cancelAnimationFrame(frameHandle)
+      frameHandle = null
+    }
+  }
+
+  const startFrame = () => {
+    if (running && !contextLost && bridge.lifecycle.isRunning() && frameHandle === null) {
+      lastTime = performance.now()
+      frameHandle = requestAnimationFrame(tick)
+    }
+  }
+
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    clearPointer()
+    contextLost = true
+    stopFrame()
+    sound.pause()
+    autoTap.setPaused(true)
+    if (persistMerit) {
+      saveMerit(merit)
+    }
+    if (restoreTimer !== null) {
+      window.clearTimeout(restoreTimer)
+    }
+    restoreTimer = window.setTimeout(() => {
+      if (contextLost && fallback) {
+        fallback.hidden = false
+      }
+    }, 1200)
+  }
+
+  const onContextRestored = () => {
+    contextLost = false
+    viewportWidth = viewportHeight = viewportDpr = 0
+    if (restoreTimer !== null) {
+      window.clearTimeout(restoreTimer)
+      restoreTimer = null
+    }
+    hideFallback()
+    applyPresentation(host.activeStyleId, host.activeSubPaletteId)
+    applyMallet(mallet.getMalletId())
+    autoTap.setPaused(!running)
+    if (running && bridge.lifecycle.isRunning()) {
+      startFrame()
+    }
+  }
+
+  canvas.addEventListener('webglcontextlost', onContextLost)
+  canvas.addEventListener('webglcontextrestored', onContextRestored)
 
   bridge.lifecycle.onPause(() => {
+    clearPointer()
     running = false
+    stopFrame()
     sound.pause()
     autoTap.setPaused(true)
   })
   bridge.lifecycle.onResume(() => {
     running = true
-    lastTime = performance.now()
-    autoTap.setPaused(false)
+    autoTap.setPaused(contextLost)
     if (!bridge.audio.isMuted()) {
       sound.resume()
     }
+    startFrame()
   })
-
-  const tick = (now: number) => {
-    const dt = Math.min(0.033, (now - lastTime) / 1000)
-    lastTime = now
-    if (running && bridge.lifecycle.isRunning()) {
-      rig.controls.update()
-      rig.applyBreathing((now - started) / 1000, demoMotion)
-      strike.update(dt)
-      mallet.update(dt, (now - started) / 1000)
-      host.update(dt, (now - started) / 1000)
-      host.render()
-    }
-    requestAnimationFrame(tick)
-  }
-  requestAnimationFrame(tick)
+  startFrame()
 
   const app: MuyuApp = {
     setStyle: (id) => {
@@ -327,6 +492,7 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     setMallet: (id) => {
       applyMallet(id)
     },
+    changeShot: rig.changeShot,
     setAutoRotate: (enabled) => {
       rig.controls.autoRotate = enabled
     },
@@ -354,16 +520,19 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     },
     setPaused: (paused) => {
       running = !paused
-      autoTap.setPaused(paused)
+      autoTap.setPaused(paused || contextLost)
       if (paused) {
+        clearPointer()
+        stopFrame()
         sound.pause()
       } else {
-        lastTime = performance.now()
+        startFrame()
       }
     },
     setInteractive: (enabled) => {
+      if (!enabled) clearPointer()
       interactive = enabled
-      rig.setOrbitEnabled(enabled)
+      rig.setOrbitEnabled(enabled && !tapOnly)
     },
     setDemoMotion: (enabled) => {
       demoMotion = enabled
@@ -448,9 +617,21 @@ export async function createMuyuApp(options: MuyuAppOptions): Promise<MuyuApp> {
     isAutoTapEnabled: () => autoTap.isEnabled(),
     getAutoTapSpeed: () => autoTap.getSpeed(),
     dispose: () => {
+      stopFrame()
+      if (restoreTimer !== null) {
+        window.clearTimeout(restoreTimer)
+      }
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointercancel', onPointerCancel)
+      canvas.removeEventListener('lostpointercapture', onPointerCancel)
+      window.removeEventListener('blur', clearPointer)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+      canvas.removeEventListener('webglcontextrestored', onContextRestored)
       window.removeEventListener('resize', resize)
+      window.visualViewport?.removeEventListener('resize', resize)
+      resizeObserver?.disconnect()
       autoTap.dispose()
       mallet.dispose()
       host.dispose()

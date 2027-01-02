@@ -15,7 +15,9 @@ dist-douyin
 dist-xhs
 dist-bilibili-toy
 dist-taptap-cn
+dist-douyin-card
 release
+releases
 *.local
 __pycache__/
 *.pyc

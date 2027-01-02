@@ -1,10 +1,11 @@
 export type PlatformId =
   | 'web'
   | 'taptap-play'
+  | 'taptap-cn'
   | 'douyin-xiaozhan'
+  | 'douyin-interest-card'
   | 'xhs-minitool'
   | 'bilibili-toy'
-  | 'taptap-cn'
 
 export type SceneMode = 'demo' | 'play' | 'feed' | 'detail' | 'standalone'
 
@@ -49,6 +50,8 @@ export interface PlatformBridge {
   readonly capabilities: ReadonlySet<PlatformCapability>
   /** When false, hide free-text blessing input and keep the 6 presets only. Defaults to true. */
   readonly allowCustomBlessingInput?: boolean
+  /** True on feed-card containers (e.g. Douyin Interest Card) that only support single tap and forbid drag gestures. */
+  readonly tapOnly?: boolean
 
   init(): Promise<void>
   signalReady(): void

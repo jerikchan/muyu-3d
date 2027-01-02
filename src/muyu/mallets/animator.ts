@@ -1,3 +1,4 @@
+import { isTemple } from '../../styles/templeScenes'
 import * as THREE from 'three'
 import { disposeObject } from './geometry'
 import { tickMalletMaterials, trailColors } from './materials'
@@ -39,6 +40,8 @@ export class MalletRig {
   private malletId: MalletId = 'classic-cloth'
   private phase: StrikePhase = 'idle'
   private phaseTime = 0
+  private charge = 0
+  private strength = 1
   private fromQuat = new THREE.Quaternion()
   private restQuat = new THREE.Quaternion()
   private hitQuat = new THREE.Quaternion()
@@ -83,6 +86,10 @@ export class MalletRig {
   }
 
   setStyle(styleId: string): void {
+    if (this.styleId !== styleId) {
+      this.phase = 'idle'
+      this.charge = 0
+    }
     this.styleId = styleId
     this.rebuildTrailMaterial()
     if (this.built) {
@@ -91,6 +98,8 @@ export class MalletRig {
   }
 
   setMallet(id: MalletId): void {
+    this.finishImpact()
+    this.charge = 0
     this.clearBuilt()
     this.malletId = id
     this.phase = 'idle'
@@ -120,21 +129,27 @@ export class MalletRig {
     this.root.updateMatrixWorld(true)
   }
 
-  trigger(onImpact: () => void): void {
+  setCharge(value: number): void {
+    this.charge = THREE.MathUtils.clamp(value, 0, 1)
+  }
+
+  trigger(onImpact: () => void, strength = 1): void {
     if (!this.built) {
       onImpact()
       return
     }
     if (this.impactQueued) {
-      this.fireImpact()
+      this.finishImpact()
     }
+    this.strength = strength
+    this.charge = 0
     this.onImpact = onImpact
     this.impactQueued = true
     this.holdProgress = null
     this.fromQuat.copy(this.built.swing.quaternion)
     this.phase = 'down'
     this.phaseTime = 0
-    this.tasselVel += 7.5
+    this.tasselVel += 7.5 * strength
   }
 
   holdAt(progress: number): void {
@@ -163,36 +178,42 @@ export class MalletRig {
       return
     }
 
+    const seated = isTemple(this.styleId)
     if (this.phase === 'down') {
       this.phaseTime += dt
-      const t = Math.min(1, this.phaseTime / this.built.feel.downDuration)
+      const t = Math.min(1, this.phaseTime / (seated ? 0.082 : this.built.feel.downDuration))
       this.built.swing.quaternion.slerpQuaternions(this.fromQuat, this.hitQuat, easeInCubic(t))
       if (t >= 1) {
         this.phase = 'hold'
         this.phaseTime = 0
-        this.fireImpact()
+        this.finishImpact()
         this.spawnBurst()
       }
     } else if (this.phase === 'hold') {
       this.phaseTime += dt
       this.built.swing.quaternion.copy(this.hitQuat)
-      if (this.phaseTime >= this.built.feel.holdDuration) {
+      if (this.phaseTime >= (seated ? 0.016 : this.built.feel.holdDuration)) {
         this.phase = 'up'
         this.phaseTime = 0
         this.fromQuat.copy(this.hitQuat)
       }
     } else if (this.phase === 'up') {
       this.phaseTime += dt
-      const t = Math.min(1, this.phaseTime / this.built.feel.upDuration)
-      const eased = this.built.id === 'classic-cloth' ? easeOutBack(Math.min(t, 1)) : easeOutCubic(t)
-      const clamped = Math.min(1, Math.max(0, eased))
+      const t = Math.min(1, this.phaseTime / (seated ? 0.31 : this.built.feel.upDuration))
+      const eased =
+        this.built.id === 'classic-cloth' ? easeOutBack(Math.min(t, 1)) : easeOutCubic(t)
+      // A short overshoot at the wrist, then settle. Preserve each original mallet elsewhere.
+      const clamped = seated
+        ? 1 - (1 - t) ** 3 * Math.cos(t * (5.5 + this.strength))
+        : Math.min(1, Math.max(0, eased))
       this.built.swing.quaternion.slerpQuaternions(this.fromQuat, this.restQuat, clamped)
       if (t >= 1) {
         this.phase = 'idle'
         this.built.swing.quaternion.copy(this.restQuat)
       }
     } else {
-      this.built.swing.quaternion.copy(this.restQuat)
+      if (seated && this.charge > 0) this.applySwing(-this.charge * 0.92)
+      else this.built.swing.quaternion.copy(this.restQuat)
       if (this.built.id === 'style-trail') {
         this.built.swing.position.y = Math.sin(elapsed * 2.1) * 0.012
       }
@@ -234,7 +255,10 @@ export class MalletRig {
     const pommel = hit.clone().addScaledVector(pommelDir, length)
     const rest = new THREE.Vector3(
       0.16,
-      this.fishTop + this.built.headRadius + 0.06 + this.built.feel.restLift,
+      this.fishTop +
+        this.built.headRadius +
+        (isTemple(this.styleId) ? 0.265 : 0.06) +
+        this.built.feel.restLift,
       0.16,
     )
     rest.sub(pommel).normalize().multiplyScalar(length).add(pommel)
@@ -260,7 +284,7 @@ export class MalletRig {
     this.built.swing.quaternion.slerpQuaternions(this.restQuat, this.hitQuat, progress)
   }
 
-  private fireImpact(): void {
+  finishImpact(): void {
     if (!this.impactQueued) {
       return
     }
@@ -335,16 +359,21 @@ export class MalletRig {
     const positions = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute
     const width = this.styleId === 'sumi-okami' ? 0.08 : 0.055
     for (let i = 0; i < TRAIL_SAMPLES; i += 1) {
-      const sample = this.trailPositions[Math.min(i, this.trailPositions.length - 1)] ?? this.tmpHead
-      const next =
-        this.trailPositions[Math.min(i + 1, this.trailPositions.length - 1)] ?? sample
+      const sample =
+        this.trailPositions[Math.min(i, this.trailPositions.length - 1)] ?? this.tmpHead
+      const next = this.trailPositions[Math.min(i + 1, this.trailPositions.length - 1)] ?? sample
       this.tmpDir.copy(next).sub(sample)
       if (this.tmpDir.lengthSq() < 1e-6) {
         this.tmpDir.set(0, 1, 0)
       }
       this.tmpDir.normalize()
       this.tmpPivot.set(-this.tmpDir.z, 0, this.tmpDir.x).normalize().multiplyScalar(width)
-      positions.setXYZ(i * 2, sample.x + this.tmpPivot.x, sample.y + this.tmpPivot.y, sample.z + this.tmpPivot.z)
+      positions.setXYZ(
+        i * 2,
+        sample.x + this.tmpPivot.x,
+        sample.y + this.tmpPivot.y,
+        sample.z + this.tmpPivot.z,
+      )
       positions.setXYZ(
         i * 2 + 1,
         sample.x - this.tmpPivot.x,
@@ -355,7 +384,11 @@ export class MalletRig {
     positions.needsUpdate = true
     this.trailMesh.geometry.setIndex(this.trailIndex())
     const material = this.trailMesh.material as THREE.MeshBasicMaterial
-    material.opacity = active ? (this.styleId === 'studio-pbr' ? 0.42 : 0.7) : Math.max(0, material.opacity - 0.08)
+    material.opacity = active
+      ? this.styleId === 'studio-pbr'
+        ? 0.42
+        : 0.7
+      : Math.max(0, material.opacity - 0.08)
   }
 
   private trailIndex(): number[] {
@@ -382,7 +415,10 @@ export class MalletRig {
       const count = 14
       const positions = new Float32Array(count * 3)
       const sparks = new THREE.Points(
-        new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(positions, 3)),
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.BufferAttribute(positions, 3),
+        ),
         new THREE.PointsMaterial({
           color: colors.core,
           size: 0.06,

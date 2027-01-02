@@ -16,7 +16,7 @@
 | `src/styles/` | 画风类型、注册表、各画风实现 |
 | `src/core-3d/` | 渲染器、轨道相机、工作室光照、PBR 材质 |
 | `src/audio/` | 合成敲击声 |
-| `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `douyin-xiaozhan` / `xhs-minitool` / `bilibili-toy` / `taptap-cn` |
+| `src/sdk-bridge/` | 构建期选择的 `PlatformBridge`：`web` / `taptap-play` / `taptap-cn` / `douyin-xiaozhan` / `douyin-interest-card` / `xhs-minitool` / `bilibili-toy` |
 | `src/muyu/` | GLB 加载、敲击判定、挤压回弹 |
 | `src/muyu/mallets/` | 四款程序化木棒、挥击动画与风格材质 |
 | `src/game/` | 功德存档、祈福文案与连敲挂机 |
@@ -194,6 +194,7 @@ npm run build:douyin
 npm run build:xhs
 npm run build:bilibili-toy
 npm run build:taptap-cn
+npm run build:douyin-card
 ```
 
 - `build:taptap` 使用相对路径，输出 `dist-taptap/`，并写入 `game.json`、中英语言包和 3:4 `cover.webp`。打包时会去掉 favicon / OG / JSON-LD / `sr-only` / `noscript` 以及全部 `muyu-3d.pages.dev` 外链。
@@ -202,3 +203,40 @@ npm run build:taptap-cn
 - `build:bilibili-toy` 输出 `dist-bilibili-toy/`，可选 ZIP 在 `release/bilibili-toy-muyu.zip`。自定义祈福输入关闭，只保留 6 个预设。
 - `build:taptap-cn` 输出 `dist-taptap-cn/`，单层 ZIP 在 `release/taptap-cn-muyu.zip`，不含 `game.json`。
 - 游戏代码只通过 `PlatformBridge` 读写存档、安全区、生命周期、音频和震动。TapTap 信息流里演示模式不会写玩家存档。
+
+## Web PWA / iOS 主屏幕应用
+
+标准 `npm run build` 在 Vite 构建后生成 Web 专用的 `dist/sw.js`、版本化离线清单、Cloudflare Pages 缓存头和 iOS 横竖屏启动图。TapTap、抖音、小红书等独立构建命令不执行这一步。
+
+- 首次联网访问完成后，Service Worker 在空闲阶段注册并预缓存应用入口、所有构建产物 JS/CSS、GLB 和语言包。
+- 重新打开时优先使用当前完整版本的缓存；新部署的资源逐个校验内容哈希，全部成功后才可以激活。正在运行的页面不强制刷新，关闭旧页面后下次启动切换版本。
+- 清理仅限本应用的旧版本 Cache Storage，不清理 localStorage 或用户功德存档。
+- iOS 启动图由现有图标在构建时自动生成，匹配常见 iPhone/iPad 分辨率。保留原生启动图；网页内不重复显示 Logo，只有首帧超过 1.2 秒才显示轻量加载文字，首帧完成即隐藏，失败时立即提示。
+- iOS 可能在存储压力下清理缓存；首次离线访问前需联网打开并等待缓存安装完毕。
+
+测试缓存构建、离线服务及失败更新回滚：`npm run test:pwa`。
+
+### 写实寺院 · Temple scenes
+
+Open a seated view with one of these links.
+
+- 空山晨寺 (Temple at Dawn) `/?style=temple-dawn&immersive=1`
+- 雨落禅院 (Courtyard Rain) `/?style=temple-rain&immersive=1`
+- 泰北金寺 (Lanna Gold) `/?style=temple-lanna&immersive=1`
+
+Swipe horizontally or tap the camera button to switch between front, side and
+overhead views. Append `&shot=side` or `&shot=top` to open a specific angle.
+Hold the fish for up to 770 ms for a stronger hit. Other styles keep free orbit.
+
+The wooden fish, mallet, cushion, incense holder or oil lamp and tabletop use
+realtime geometry. The tabletop samples the wood from the scene image. The
+distant architecture is a static backdrop with animated rain or dust.
+The optional files in `public/temple/` are downloaded on theme selection and
+cached independently of the app shell. Change the versioned filenames and cache
+key when replacing them.
+
+Rebuild the cushion from the repository root with Blender 4.3:
+`blender -b --factory-startup -P scripts/temple-cushion.py`.
+Run `npm run build && node scripts/verify-temple.mjs` with Playwright Chromium
+(or set `CHROMIUM_PATH`) to check lazy loading, touch, rotation, style switching
+and offline restart.

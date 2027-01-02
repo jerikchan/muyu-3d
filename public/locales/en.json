@@ -16,6 +16,7 @@
   "ui": {
     "title": "Cyber Muyu",
     "hint": "Drag to rotate · Tap to strike",
+    "seatedHint": "Swipe for views · Hold to charge",
     "merit": "Merit",
     "meritPop": "Merit +1",
     "switchStyle": "Change style",
@@ -35,6 +36,8 @@
     "malletLabel": "Mallet",
     "loading": "Inviting the wooden fish…",
     "loadError": "The wooden fish failed to load",
+    "webglRecovering": "Restoring the scene. Your merit progress is saved.",
+    "webglRetry": "Reload scene",
     "styles": {
       "cel-botw": {
         "name": "Wild Cel Shading",
@@ -65,6 +68,24 @@
           "harborGlow": "Harbor Glow",
           "winterBlank": "Winter Blank"
         }
+      },
+      "temple-rain": {
+        "name": "Courtyard Rain",
+        "vibe": "Blue hour",
+        "description": "Rain on stone under the eaves",
+        "palettes": { "rosewood": "Rosewood" }
+      },
+      "temple-lanna": {
+        "name": "Lanna Gold",
+        "vibe": "Sunset",
+        "description": "Firelight in a northern Thai temple",
+        "palettes": { "rosewood": "Rosewood" }
+      },
+      "temple-dawn": {
+        "name": "Temple at Dawn",
+        "vibe": "Morning light",
+        "description": "Rosewood resonating in a mountain sanctuary",
+        "palettes": { "rosewood": "Rosewood" }
       },
       "studio-pbr": {
         "name": "Studio PBR",

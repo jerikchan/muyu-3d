@@ -58,14 +58,20 @@ async function boot(): Promise<void> {
   }
 
   const bridge = await createPlatformBridge()
+  document.documentElement.dataset.platform = bridge.id
   await bridge.init()
   bindPersistStore(bridge.storage)
-  applySafeAreaVars(bridge.viewport.getSafeArea())
-  bridge.viewport.onSafeAreaChange(applySafeAreaVars)
+  // Native Web safe-area env() values track the current viewport automatically.
+  // Only embedded hosts need to override them with their SDK-provided insets.
+  if (bridge.id !== 'web') {
+    applySafeAreaVars(bridge.viewport.getSafeArea())
+    bridge.viewport.onSafeAreaChange(applySafeAreaVars)
+  }
 
   const applyUiLocale = async (locale: LocaleId) => {
     await loadLocale(locale)
     applyDomI18n()
+    applyTapOnlyHint(locale)
     overlay.refreshLocale()
     if (app) {
       overlay.syncStyle(app.getStyleId(), app.getSubPaletteId())
@@ -96,6 +102,7 @@ async function boot(): Promise<void> {
   const overlay = bindOverlay({
     onAutoRotate: (enabled) => app?.setAutoRotate(enabled),
     onReset: () => app?.resetView(),
+    onShot: () => app?.changeShot(1),
     onStyle: (id) => {
       app?.setStyle(id)
       void persistHuman()
@@ -232,6 +239,24 @@ async function boot(): Promise<void> {
     meritOverride ??
     (typeof snapshot?.merit === 'number' ? snapshot.merit : savedMerit)
 
+  if (bridge.tapOnly) {
+    document.body.dataset.tapOnly = '1'
+    const resetBtn = document.querySelector<HTMLButtonElement>('#btn-reset')
+    if (resetBtn) {
+      resetBtn.hidden = true
+    }
+  }
+  const applyTapOnlyHint = (locale: LocaleId) => {
+    if (!bridge.tapOnly) {
+      return
+    }
+    const hintEl = document.querySelector<HTMLElement>('[data-i18n="ui.hint"]')
+    if (hintEl) {
+      hintEl.textContent = locale === 'en' ? 'Tap anywhere to strike' : '轻点敲击 · 功德 +1'
+    }
+  }
+  applyTapOnlyHint(savedLocale ?? bridge.i18n.getLocale())
+
   const modelSource =
     import.meta.env.VITE_PLATFORM === 'xhs-minitool'
       ? (await import('./muyu/embeddedMuyu')).embeddedMuyuBuffer()
@@ -247,6 +272,7 @@ async function boot(): Promise<void> {
       overlay.setMerit(count)
       pushHeartbeat()
     },
+    onFirstFrame: bridge.id === 'web' ? () => overlay.hideLoader() : undefined,
     onImpact: (feedback) => overlay.spawnBlessing(feedback.x, feedback.y),
     onHumanStrike: () => {
       personalScore += 1
@@ -298,8 +324,10 @@ async function boot(): Promise<void> {
   overlay.syncMallet(app.getMalletId())
   overlay.setMerit(app.getMerit(), { silent: true })
   overlay.syncAutoTap(app.isAutoTapEnabled())
-  overlay.hideLoader()
+  if (bridge.id !== 'web') overlay.hideLoader()
 
+  const shot = params.get('shot')
+  if (shot === 'side' || shot === 'top') app.changeShot(shot === 'side' ? 1 : 2)
   const holdParam = params.get('holdStrike')
   if (holdParam) {
     app.holdStrike(Number(holdParam))
@@ -408,5 +436,6 @@ void boot().catch(() => {
   const loader = document.querySelector<HTMLElement>('#loader')
   if (loader) {
     loader.textContent = t('ui.loadError', '木鱼加载失败')
+    loader.classList.add('is-error')
   }
 })

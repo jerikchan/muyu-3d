@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dirSize, formatBytes, listFiles, stripHostedHtml } from './strip-hosted.mjs'
@@ -43,6 +43,14 @@ writeFileSync(join(dist, 'index.html'), html)
 
 rmSync(join(dist, 'models'), { recursive: true, force: true })
 rmSync(join(dist, 'locales'), { recursive: true, force: true })
+rmSync(join(dist, 'temple'), { recursive: true, force: true })
+mkdirSync(join(dist, 'temple'), { recursive: true })
+for (const plate of ['dawn-v1.webp', 'rain-v1.webp', 'lanna-v1.webp', 'wide-v1.webp']) {
+  const fromPublic = join(root, 'public/temple', plate)
+  if (existsSync(fromPublic)) {
+    cpSync(fromPublic, join(dist, 'temple', plate))
+  }
+}
 
 const files = listFiles(dist)
 const errors = []
