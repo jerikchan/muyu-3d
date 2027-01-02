@@ -128,6 +128,7 @@ async function boot(): Promise<void> {
       saveLocalePreference(locale)
       void applyUiLocale(locale)
     },
+    allowCustomBlessingInput: bridge.allowCustomBlessingInput !== false,
   })
   overlay.hydratePersist(snapshot?.blessing || savedBlessing, snapshot?.autoTapSpeed ?? savedSpeed)
 
@@ -256,13 +257,13 @@ async function boot(): Promise<void> {
   }
   applyTapOnlyHint(savedLocale ?? bridge.i18n.getLocale())
 
-  const modelUrl =
-    bridge.id === 'xhs-minitool'
-      ? `${import.meta.env.BASE_URL}models/muyu-glb.json`
+  const modelSource =
+    import.meta.env.VITE_PLATFORM === 'xhs-minitool'
+      ? (await import('./muyu/embeddedMuyu')).embeddedMuyuBuffer()
       : `${import.meta.env.BASE_URL}models/muyu.glb`
   app = await createMuyuApp({
     canvas,
-    modelUrl,
+    modelUrl: modelSource,
     bridge,
     initialMerit: isInteractiveScene(bridge.lifecycle.getScene()) ? initialMerit : 0,
     initialAutoTapSpeed: snapshot?.autoTapSpeed ?? savedSpeed,

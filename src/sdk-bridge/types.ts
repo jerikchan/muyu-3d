@@ -48,6 +48,8 @@ export interface HeartbeatState {
 export interface PlatformBridge {
   readonly id: PlatformId
   readonly capabilities: ReadonlySet<PlatformCapability>
+  /** When false, hide free-text blessing input and keep the 6 presets only. Defaults to true. */
+  readonly allowCustomBlessingInput?: boolean
   /** True on feed-card containers (e.g. Douyin Interest Card) that only support single tap and forbid drag gestures. */
   readonly tapOnly?: boolean
 

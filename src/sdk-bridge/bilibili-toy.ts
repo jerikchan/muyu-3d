@@ -1,7 +1,9 @@
 import { createEmitter } from './emitter'
+import { readCssSafeArea } from './safeArea'
 import { safeLocalGet, safeLocalSet, stringifyStore } from './storage'
 import {
   emptySafeArea,
+  normalizeLocale,
   type HeartbeatState,
   type LocaleId,
   type PlatformBridge,
@@ -9,20 +11,12 @@ import {
   type SceneMode,
 } from './types'
 
-function readCssSafeArea(): SafeArea {
-  const probe = document.createElement('div')
-  probe.style.cssText =
-    'position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
-  document.body.append(probe)
-  const style = getComputedStyle(probe)
-  const safe = {
-    top: Number.parseFloat(style.paddingTop) || 0,
-    right: Number.parseFloat(style.paddingRight) || 0,
-    bottom: Number.parseFloat(style.paddingBottom) || 0,
-    left: Number.parseFloat(style.paddingLeft) || 0,
+function getToy(): Record<string, unknown> | null {
+  const host = window as Window & { toy?: unknown }
+  if (!host.toy || typeof host.toy !== 'object') {
+    return null
   }
-  probe.remove()
-  return safe
+  return host.toy as Record<string, unknown>
 }
 
 export function createBilibiliToyBridge(): PlatformBridge {
@@ -36,10 +30,14 @@ export function createBilibiliToyBridge(): PlatformBridge {
   const unlock = createEmitter()
   const localeChange = createEmitter<LocaleId>()
 
-  const scene: SceneMode = 'standalone'
+  // Detect the SDK object, but do not call methods whose signatures are unpublished.
+  const toy = getToy()
+  void toy
+
+  let scene: SceneMode = 'standalone'
   let running = true
-  const muted = false
-  const locale: LocaleId = 'zh-CN'
+  let muted = false
+  let locale = normalizeLocale(navigator.language)
   let safe = emptySafeArea()
   let lastHeartbeat: HeartbeatState | null = null
 
@@ -51,6 +49,7 @@ export function createBilibiliToyBridge(): PlatformBridge {
   return {
     id: 'bilibili-toy',
     capabilities: new Set(['storage', 'haptics']),
+    allowCustomBlessingInput: false,
 
     async init() {
       applySafe()
@@ -64,14 +63,6 @@ export function createBilibiliToyBridge(): PlatformBridge {
           resume.emit()
         }
       })
-      window.addEventListener('pagehide', () => {
-        running = false
-        pause.emit()
-      })
-      window.addEventListener('pageshow', () => {
-        running = true
-        resume.emit()
-      })
       const unlockOnce = () => {
         unlock.emit()
         window.removeEventListener('pointerdown', unlockOnce)
@@ -82,22 +73,44 @@ export function createBilibiliToyBridge(): PlatformBridge {
     },
 
     signalReady() {
-      lastHeartbeat = lastHeartbeat ?? { score: 0, audio: 'none', label: '' }
+      lastHeartbeat = lastHeartbeat ?? {
+        score: 0,
+        audio: 'none',
+        label: '',
+      }
     },
 
     lifecycle: {
-      onPause: (cb) => pause.on(cb),
-      onResume: (cb) => resume.on(cb),
-      onSceneChange: (cb) => sceneChange.on(cb),
-      getScene: () => scene,
-      onTakeover: (cb) => takeover.on(cb),
-      onRestart: (cb) => restart.on(cb),
-      isRunning: () => running,
+      onPause(cb) {
+        pause.on(cb)
+      },
+      onResume(cb) {
+        resume.on(cb)
+      },
+      onSceneChange(cb) {
+        sceneChange.on(cb)
+      },
+      getScene() {
+        return scene
+      },
+      onTakeover(cb) {
+        takeover.on(cb)
+      },
+      onRestart(cb) {
+        restart.on(cb)
+      },
+      isRunning() {
+        return running
+      },
     },
 
     viewport: {
-      getSafeArea: () => safe,
-      onSafeAreaChange: (cb) => safeChange.on(cb),
+      getSafeArea() {
+        return safe
+      },
+      onSafeAreaChange(cb) {
+        safeChange.on(cb)
+      },
     },
 
     storage: {
@@ -118,9 +131,15 @@ export function createBilibiliToyBridge(): PlatformBridge {
     },
 
     audio: {
-      isMuted: () => muted,
-      onMuteChange: (cb) => muteChange.on(cb),
-      onUnlock: (cb) => unlock.on(cb),
+      isMuted() {
+        return muted
+      },
+      onMuteChange(cb) {
+        muteChange.on(cb)
+      },
+      onUnlock(cb) {
+        unlock.on(cb)
+      },
     },
 
     haptics: {
@@ -128,14 +147,18 @@ export function createBilibiliToyBridge(): PlatformBridge {
         try {
           navigator.vibrate?.(12)
         } catch {
-          // Optional.
+          // Vibration is optional.
         }
       },
     },
 
     i18n: {
-      getLocale: () => locale,
-      onLocaleChange: (cb) => localeChange.on(cb),
+      getLocale() {
+        return locale
+      },
+      onLocaleChange(cb) {
+        localeChange.on(cb)
+      },
     },
 
     telemetry: {
@@ -143,10 +166,10 @@ export function createBilibiliToyBridge(): PlatformBridge {
         lastHeartbeat = state
       },
       reportActivity() {
-        // Standalone Toy package.
+        // Toy analytics stay unused until the logged-in SDK docs confirm the API.
       },
       reportRound() {
-        // Standalone Toy package.
+        // Reserved.
       },
     },
   }

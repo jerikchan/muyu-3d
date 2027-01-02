@@ -7,7 +7,44 @@ import type { ArtStyleDefinition } from './types'
 
 // Versioned, optional scenery. Keep it out of the PWA's atomic shell install.
 // This also handles the first visit before the service worker controls the page.
+function loadImageBlob(url: string, signal: AbortSignal): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    const abort = () => reject(new DOMException('Aborted', 'AbortError'))
+    signal.addEventListener('abort', abort, { once: true })
+    image.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
+      if (!context) {
+        reject(new Error('Missing scenery canvas'))
+        return
+      }
+      context.drawImage(image, 0, 0)
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob)
+        } else {
+          reject(new Error('Missing scenery blob'))
+        }
+      }, 'image/webp')
+    }
+    image.onerror = () => reject(new Error('Missing scenery: ' + url))
+    image.src = url
+  })
+}
+
 async function scenery(file: string, signal: AbortSignal) {
+  if (import.meta.env.VITE_PLATFORM === 'xhs-minitool') {
+    if (file.endsWith('.glb')) {
+      const { default: bytes } = await import('virtual:temple-cushion-glb')
+      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      return new Response(buffer)
+    }
+    const blob = await loadImageBlob('./temple/' + file, signal)
+    return new Response(blob)
+  }
   const url = new URL(import.meta.env.BASE_URL + 'temple/' + file, document.baseURI).href
   let cache: Cache | undefined
   try {

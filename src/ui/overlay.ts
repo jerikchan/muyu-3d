@@ -35,6 +35,7 @@ export interface OverlayHandlers {
   onAutoTapSpeed: (id: AutoTapSpeedId) => void
   onLocale?: (locale: LocaleId) => void
   onDrawerChange?: (open: boolean) => void
+  allowCustomBlessingInput?: boolean
 }
 
 export interface OverlayApi {
@@ -79,6 +80,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   const blessingSheet = document.querySelector<HTMLElement>('#sheet-blessing')
   const backdrop = document.querySelector<HTMLElement>('#sheet-backdrop')
   const blessingPresets = document.querySelector<HTMLElement>('#blessing-presets')
+  const blessingField = document.querySelector<HTMLElement>('.blessing-field')
   const blessingInput = document.querySelector<HTMLInputElement>('#blessing-input')
   const autoTapPanel = document.querySelector<HTMLElement>('#autotap-panel')
   const autoTapStatus = document.querySelector<HTMLElement>('#autotap-status')
@@ -140,6 +142,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   let currentStyleId = DEFAULT_STYLE_ID
   let currentPaletteId = getArtStyleInfo(DEFAULT_STYLE_ID).defaultSubPalette
   let currentMalletId: MalletId = DEFAULT_MALLET_ID
+  const allowCustomBlessingInput = handlers.allowCustomBlessingInput !== false
 
   const styleName = (id: string) => t(`ui.styles.${id}.name`, getArtStyleInfo(id).name)
   const paletteName = (styleId: string, paletteId: string) => {
@@ -368,7 +371,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   }
 
   const renderSwatch = (host: HTMLElement, colors: readonly string[]) => {
-    host.replaceChildren()
+    host.textContent = ''
     for (const color of colors.slice(0, 4)) {
       const dot = document.createElement('span')
       dot.className = 'swatch-dot'
@@ -379,7 +382,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
 
   const renderPalettes = (styleId: string, subPaletteId: string) => {
     const style = getArtStyleInfo(styleId)
-    paletteGroup.replaceChildren()
+    paletteGroup.textContent = ''
     for (const palette of style.subPalettes) {
       const button = document.createElement('button')
       button.type = 'button'
@@ -413,9 +416,14 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     }
   }
 
+  const presetOnlyBlessing = (raw: string) => {
+    const canonical = canonicalBlessing(raw)
+    return isBlessingPreset(canonical) ? canonical : DEFAULT_BLESSING
+  }
+
   const setBlessing = (raw: string, persist = true) => {
     const clipped = clipBlessing(canonicalBlessing(raw))
-    blessingText = normalizeBlessing(clipped)
+    blessingText = allowCustomBlessingInput ? normalizeBlessing(clipped) : presetOnlyBlessing(clipped)
     if (persist) {
       saveBlessing(blessingText)
     }
@@ -447,22 +455,28 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   blessingInput.maxLength = BLESSING_MAX_CHARS * 2
   blessingInput.placeholder = displayBlessing(DEFAULT_BLESSING)
   blessingInput.value = displayBlessing(blessingText)
-  blessingInput.addEventListener('input', () => {
-    const clipped = clipBlessing(blessingInput.value)
-    if (clipped !== blessingInput.value) {
-      blessingInput.value = clipped
-    }
-    setBlessing(clipped)
-  })
-  blessingInput.addEventListener('blur', () => {
-    if (blessingInput.value.trim() === '') {
-      blessingInput.dataset.cleared = '1'
-      setBlessing('')
-      blessingInput.value = ''
-    } else {
-      blessingInput.value = displayBlessing(blessingText)
-    }
-  })
+  if (!allowCustomBlessingInput) {
+    blessingField?.setAttribute('hidden', '')
+    blessingInput.disabled = true
+    blessingInput.tabIndex = -1
+  } else {
+    blessingInput.addEventListener('input', () => {
+      const clipped = clipBlessing(blessingInput.value)
+      if (clipped !== blessingInput.value) {
+        blessingInput.value = clipped
+      }
+      setBlessing(clipped)
+    })
+    blessingInput.addEventListener('blur', () => {
+      if (blessingInput.value.trim() === '') {
+        blessingInput.dataset.cleared = '1'
+        setBlessing('')
+        blessingInput.value = ''
+      } else {
+        blessingInput.value = displayBlessing(blessingText)
+      }
+    })
+  }
 
   for (const speed of AUTOTAP_SPEEDS) {
     const button = document.createElement('button')
@@ -533,7 +547,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   })
 
   const renderMallets = () => {
-    malletGroup.replaceChildren()
+    malletGroup.textContent = ''
     for (const mallet of listMallets()) {
       const button = document.createElement('button')
       button.type = 'button'
@@ -557,7 +571,7 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
   }
 
   const renderStyleCards = () => {
-    styleCards.replaceChildren()
+    styleCards.textContent = ''
     for (const style of listArtStyles()) {
       const card = document.createElement('button')
       card.type = 'button'
@@ -745,7 +759,11 @@ export function bindOverlay(handlers: OverlayHandlers): OverlayApi {
     exitImmersive: () => setImmersive(false),
     getBlessing: () => blessingText,
     hydratePersist: (blessing, speed) => {
-      blessingText = blessing
+      blessingText = allowCustomBlessingInput
+        ? blessing
+        : isBlessingPreset(blessing)
+          ? blessing
+          : DEFAULT_BLESSING
       autoTapSpeed = speed
       blessingInput.placeholder = t('ui.meritPop', displayBlessing(DEFAULT_BLESSING))
       syncBlessingUi()

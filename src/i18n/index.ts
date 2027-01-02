@@ -7,6 +7,7 @@ type LocalePack = {
 
 const packs = new Map<LocaleId, LocalePack>()
 let active: LocaleId = 'zh-CN'
+const INLINE_LOCALES = import.meta.env.VITE_PLATFORM === 'xhs-minitool'
 
 function lookup(pack: LocalePack | undefined, key: string): string | null {
   if (!pack) {
@@ -23,10 +24,24 @@ function lookup(pack: LocalePack | undefined, key: string): string | null {
   return typeof node === 'string' ? node : null
 }
 
+async function loadInlinePack(locale: LocaleId): Promise<LocalePack> {
+  const cached = packs.get(locale)
+  if (cached) {
+    return cached
+  }
+  const { INLINE_LOCALE_PACKS } = await import('./inlinePacks')
+  const pack = INLINE_LOCALE_PACKS[locale] ?? INLINE_LOCALE_PACKS['zh-CN']
+  packs.set(locale, pack)
+  return pack
+}
+
 async function fetchPack(locale: LocaleId): Promise<LocalePack> {
   const cached = packs.get(locale)
   if (cached) {
     return cached
+  }
+  if (INLINE_LOCALES) {
+    return loadInlinePack(locale)
   }
   const url = `${import.meta.env.BASE_URL}locales/${locale}.json`
   const response = await fetch(url)

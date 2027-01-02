@@ -12,6 +12,12 @@ dist
 dist-ssr
 dist-taptap
 dist-douyin
+dist-xhs
+dist-bilibili-toy
+dist-taptap-cn
+dist-douyin-card
+release
+releases
 *.local
 __pycache__/
 *.pyc
@@ -26,8 +32,3 @@ __pycache__/
 *.njsproj
 *.sln
 *.sw?
-dist-xhs
-dist-bilibili-toy
-dist-douyin-card
-dist-taptap-cn
-releases

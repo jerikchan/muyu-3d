@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripHostedDir } from './strip-hosted.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-douyin')
@@ -16,5 +17,7 @@ for (const locale of ['zh-CN', 'en']) {
     cpSync(fromPublic, join(dist, 'locales', `${locale}.json`))
   }
 }
+
+stripHostedDir(dist)
 
 console.log('Douyin Xiaozhan web package is ready in dist-douyin/.')

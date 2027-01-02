@@ -1,4 +1,5 @@
 import { createEmitter } from './emitter'
+import { readCssSafeArea } from './safeArea'
 import { safeLocalGet, safeLocalSet, stringifyStore } from './storage'
 import {
   emptySafeArea,
@@ -9,22 +10,6 @@ import {
   type SafeArea,
   type SceneMode,
 } from './types'
-
-function readCssSafeArea(): SafeArea {
-  const probe = document.createElement('div')
-  probe.style.cssText =
-    'position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
-  document.body.append(probe)
-  const style = getComputedStyle(probe)
-  const safe = {
-    top: Number.parseFloat(style.paddingTop) || 0,
-    right: Number.parseFloat(style.paddingRight) || 0,
-    bottom: Number.parseFloat(style.paddingBottom) || 0,
-    left: Number.parseFloat(style.paddingLeft) || 0,
-  }
-  probe.remove()
-  return safe
-}
 
 export function createWebBridge(): PlatformBridge {
   const pause = createEmitter()

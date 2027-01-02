@@ -1,7 +1,10 @@
 import { createEmitter } from './emitter'
+import { isFunction } from './hostCall'
+import { foldCapsuleTop, insetsFromSafeAreaRect, readCssSafeArea } from './safeArea'
 import { safeLocalGet, safeLocalSet, stringifyStore } from './storage'
 import {
   emptySafeArea,
+  normalizeLocale,
   type HeartbeatState,
   type LocaleId,
   type PlatformBridge,
@@ -9,27 +12,39 @@ import {
   type SceneMode,
 } from './types'
 
-function readCssSafeArea(): SafeArea {
-  const probe = document.createElement('div')
-  probe.style.cssText =
-    'position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
-  document.body.append(probe)
-  const style = getComputedStyle(probe)
-  const safe = {
-    top: Number.parseFloat(style.paddingTop) || 0,
-    right: Number.parseFloat(style.paddingRight) || 0,
-    bottom: Number.parseFloat(style.paddingBottom) || 0,
-    left: Number.parseFloat(style.paddingLeft) || 0,
-  }
-  probe.remove()
-  return safe
+interface TapWindowInfo {
+  windowWidth?: number
+  windowHeight?: number
+  screenWidth?: number
+  screenHeight?: number
+  safeArea?: { top?: number; right?: number; bottom?: number; left?: number; width?: number; height?: number }
 }
 
-/**
- * Domestic TapTap H5 Mini-Game (developer.taptap.cn):
- * Launches directly in interactive standalone mode with zh-CN default locale
- * and offline-safe relative asset loading (no overseas demo/takeover gate).
- */
+interface TapMenuButton {
+  top?: number
+  bottom?: number
+  left?: number
+  right?: number
+  width?: number
+  height?: number
+}
+
+interface TapApi {
+  getWindowInfo?: () => TapWindowInfo
+  getMenuButtonBoundingClientRect?: () => TapMenuButton
+  vibrateShort?: (options: { type: 'light' | 'medium' | 'heavy' }) => void
+  onShow?: (cb: () => void) => void
+  onHide?: (cb: () => void) => void
+}
+
+function getTap(): TapApi | null {
+  const host = window as Window & { tap?: TapApi }
+  if (typeof host.tap === 'undefined' || !host.tap) {
+    return null
+  }
+  return host.tap
+}
+
 export function createTapTapCnBridge(): PlatformBridge {
   const pause = createEmitter()
   const resume = createEmitter()
@@ -41,32 +56,76 @@ export function createTapTapCnBridge(): PlatformBridge {
   const unlock = createEmitter()
   const localeChange = createEmitter<LocaleId>()
 
-  const scene: SceneMode = 'standalone'
+  const tap = getTap()
+  let scene: SceneMode = 'standalone'
   let running = true
-  const muted = false
-  const locale: LocaleId = 'zh-CN'
+  let muted = false
+  let locale = normalizeLocale(navigator.language)
   let safe = emptySafeArea()
   let lastHeartbeat: HeartbeatState | null = null
 
+  const readTapSafeArea = (): SafeArea => {
+    const fallback = readCssSafeArea()
+    if (!tap || !isFunction(tap.getWindowInfo)) {
+      return fallback
+    }
+    try {
+      const info = tap.getWindowInfo() ?? {}
+      const width = Number(info.windowWidth || info.screenWidth || window.innerWidth) || 0
+      const height = Number(info.windowHeight || info.screenHeight || window.innerHeight) || 0
+      let next = insetsFromSafeAreaRect(info.safeArea, width, height, fallback)
+      if (isFunction(tap.getMenuButtonBoundingClientRect)) {
+        try {
+          const capsule = tap.getMenuButtonBoundingClientRect()
+          next = foldCapsuleTop(next, Number(capsule?.bottom))
+        } catch {
+          // Capsule metrics are optional on older clients.
+        }
+      }
+      return next
+    } catch {
+      return fallback
+    }
+  }
+
   const applySafe = () => {
-    safe = readCssSafeArea()
+    safe = readTapSafeArea()
     safeChange.emit(safe)
+  }
+
+  const markPaused = () => {
+    running = false
+    pause.emit()
+  }
+
+  const markResumed = () => {
+    running = true
+    resume.emit()
   }
 
   return {
     id: 'taptap-cn',
     capabilities: new Set(['storage', 'haptics']),
+    allowCustomBlessingInput: true,
 
     async init() {
       applySafe()
       window.addEventListener('resize', applySafe)
+      if (tap && isFunction(tap.onShow)) {
+        tap.onShow(() => {
+          markResumed()
+        })
+      }
+      if (tap && isFunction(tap.onHide)) {
+        tap.onHide(() => {
+          markPaused()
+        })
+      }
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-          running = false
-          pause.emit()
+          markPaused()
         } else {
-          running = true
-          resume.emit()
+          markResumed()
         }
       })
       const unlockOnce = () => {
@@ -79,22 +138,44 @@ export function createTapTapCnBridge(): PlatformBridge {
     },
 
     signalReady() {
-      lastHeartbeat = lastHeartbeat ?? { score: 0, audio: 'none', label: '' }
+      lastHeartbeat = lastHeartbeat ?? {
+        score: 0,
+        audio: 'none',
+        label: '',
+      }
     },
 
     lifecycle: {
-      onPause: (cb) => pause.on(cb),
-      onResume: (cb) => resume.on(cb),
-      onSceneChange: (cb) => sceneChange.on(cb),
-      getScene: () => scene,
-      onTakeover: (cb) => takeover.on(cb),
-      onRestart: (cb) => restart.on(cb),
-      isRunning: () => running,
+      onPause(cb) {
+        pause.on(cb)
+      },
+      onResume(cb) {
+        resume.on(cb)
+      },
+      onSceneChange(cb) {
+        sceneChange.on(cb)
+      },
+      getScene() {
+        return scene
+      },
+      onTakeover(cb) {
+        takeover.on(cb)
+      },
+      onRestart(cb) {
+        restart.on(cb)
+      },
+      isRunning() {
+        return running
+      },
     },
 
     viewport: {
-      getSafeArea: () => safe,
-      onSafeAreaChange: (cb) => safeChange.on(cb),
+      getSafeArea() {
+        return safe
+      },
+      onSafeAreaChange(cb) {
+        safeChange.on(cb)
+      },
     },
 
     storage: {
@@ -115,14 +196,24 @@ export function createTapTapCnBridge(): PlatformBridge {
     },
 
     audio: {
-      isMuted: () => muted,
-      onMuteChange: (cb) => muteChange.on(cb),
-      onUnlock: (cb) => unlock.on(cb),
+      isMuted() {
+        return muted
+      },
+      onMuteChange(cb) {
+        muteChange.on(cb)
+      },
+      onUnlock(cb) {
+        unlock.on(cb)
+      },
     },
 
     haptics: {
       tap() {
         try {
+          if (tap && isFunction(tap.vibrateShort)) {
+            tap.vibrateShort({ type: 'light' })
+            return
+          }
           navigator.vibrate?.(12)
         } catch {
           // Optional.
@@ -131,8 +222,12 @@ export function createTapTapCnBridge(): PlatformBridge {
     },
 
     i18n: {
-      getLocale: () => locale,
-      onLocaleChange: (cb) => localeChange.on(cb),
+      getLocale() {
+        return locale
+      },
+      onLocaleChange(cb) {
+        localeChange.on(cb)
+      },
     },
 
     telemetry: {
@@ -140,10 +235,10 @@ export function createTapTapCnBridge(): PlatformBridge {
         lastHeartbeat = state
       },
       reportActivity() {
-        // Domestic TapTap H5 build.
+        // Domestic TapTap H5 leaderboard / achievements stay opt-in.
       },
       reportRound() {
-        // Domestic TapTap H5 build.
+        // Reserved until the publisher chooses those services.
       },
     },
   }
